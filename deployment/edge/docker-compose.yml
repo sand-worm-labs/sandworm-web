@@ -1,0 +1,41 @@
+# The front of a server that runs the apps with PM2: the proxy (with the
+# maintenance page) and the status page. install.sh puts it in /opt/sandworm-edge.
+# On a Coolify server, ../coolify does this job instead.
+name: sandworm-edge
+
+x-service: &service
+  restart: unless-stopped
+  networks: [sandworm-net]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2.11.4-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    # Folders, not files: a replaced file would stay invisible to the container.
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - ./srv:/srv:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # Its login is reached over SSH only: ssh -L 3001:localhost:3001 root@<server>
+  kuma:
+    <<: *service
+    image: louislam/uptime-kuma:1.23.16
+    ports: ["127.0.0.1:3001:3001"]
+    volumes: [kuma-data:/app/data]
+    mem_limit: 384m
+
+networks:
+  sandworm-net:
+    external: true
+
+volumes:
+  caddy-data:
+  caddy-config:
+  kuma-data:
