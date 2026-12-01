@@ -1,0 +1,112 @@
+# The maintenance page, when an app isn't running (Caddy's own 502) or answers
+# 502-504 itself. Clients of the api get the bare error: they expect JSON.
+(maintenance) {
+	handle /_down/* {
+		root * /srv
+		file_server
+	}
+	handle_errors 502 503 504 {
+		@page not path /api/* /socket.io/* /yjs* /.well-known/* /authorize /token /register
+		handle @page {
+			root * /srv
+			rewrite * /down.html
+			header Retry-After 30
+			header Cache-Control no-store
+			file_server {
+				status 503
+			}
+		}
+		handle {
+			respond "{err.status_code} {err.status_text}" {err.status_code}
+		}
+	}
+}
+
+# A site served by the app on this port.
+(app) {
+	reverse_proxy host.docker.internal:{args[0]} {
+		@down status 502 503 504
+		handle_response @down {
+			error 503
+		}
+	}
+}
+
+{$DOMAIN}, www.{$DOMAIN} {
+	import maintenance
+	handle {
+		import app 4321
+	}
+}
+
+app.{$DOMAIN} {
+	import maintenance
+
+	# Streaming AI responses
+	handle /api/chat* {
+		reverse_proxy host.docker.internal:8003 {
+			flush_interval -1
+			transport http {
+				read_timeout 1h
+				write_timeout 1h
+			}
+		}
+	}
+
+	handle /socket.io/* {
+		reverse_proxy host.docker.internal:8003 {
+			transport http {
+				read_timeout 24h
+				write_timeout 24h
+			}
+		}
+	}
+
+	# Live notebook editing
+	handle /yjs* {
+		reverse_proxy host.docker.internal:8005 {
+			transport http {
+				read_timeout 24h
+				write_timeout 24h
+			}
+		}
+	}
+
+	# MCP clients that can't read the OAuth discovery document use these default
+	# paths on the issuer (MCP spec).
+	@oauth_defaults path /authorize /token /register
+	handle @oauth_defaults {
+		rewrite * /api/oauth{path}
+		reverse_proxy host.docker.internal:8003
+	}
+
+	@api path /api/* /.well-known/oauth-authorization-server
+	handle @api {
+		reverse_proxy host.docker.internal:8003
+	}
+
+	handle {
+		import app 3000
+	}
+}
+
+mcp.{$DOMAIN} {
+	reverse_proxy host.docker.internal:6789 {
+		flush_interval -1
+		transport http {
+			read_timeout 1h
+			write_timeout 1h
+		}
+	}
+}
+
+# The status page only: Kuma's login and dashboard are not public.
+uptime.{$DOMAIN} {
+	@public path / /status /status/* /assets/* /icon* /favicon* /apple-touch-icon* /manifest.json /robots.txt /upload/* /api/entry-page /api/status-page/*
+	handle @public {
+		reverse_proxy kuma:3001
+	}
+	handle {
+		respond 404
+	}
+}

@@ -11,30 +11,26 @@
     @font-face { font-family: "Moderat"; src: url("/_down/fonts/Moderat-Regular.woff2") format("woff2"); font-weight: 400; }
     @font-face { font-family: "Moderat"; src: url("/_down/fonts/Moderat-Medium.woff2") format("woff2"); font-weight: 500; }
     @font-face { font-family: "Matrix Sans"; src: url("/_down/fonts/matrix-sans.otf"); font-weight: 700; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { height: 100vh; overflow: hidden; background: #fff; font: 16px/1.5 "Moderat", sans-serif; }
+    main { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; padding: 0 16px; text-align: center; }
+    h2 { margin-top: 5%; font: 700 6rem/1.2 "Matrix Sans", sans-serif; }
+    h1 { font-size: 26px; font-weight: 500; color: #1a1a1a; }
+    p { max-width: 28rem; margin: 8px auto 0; color: #343a40; }
+    a { margin-top: 24px; font-size: 14px; font-weight: 500; color: #8053fe; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    img { position: absolute; bottom: 0; max-width: 100%; height: auto; }
   </style>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script>
-    tailwind.config = { theme: { extend: {
-      colors: { ink: { 100: "#1a1a1a", 500: "#343a40" }, accent: "#8053FE" },
-      fontFamily: { body: ["Moderat", "sans-serif"], mono: ["Matrix Sans", "sans-serif"] },
-    } } };
-  </script>
 </head>
-<body class="h-screen overflow-hidden bg-white">
-  <main class="relative flex h-full w-full flex-col items-center gap-2 px-4 font-body">
-    <h2 class="mt-[5%] font-mono text-[6rem] font-bold leading-[1.2]">?</h2>
-    <div class="text-center">
-      <h1 class="text-[26px] font-medium text-ink-100">Sandworm is currently under maintenance</h1>
-      <p class="mx-auto mt-2 max-w-[28rem] text-base text-ink-500">
-        We're updating Sandworm and will be back shortly. This page reloads by itself.
-      </p>
+<body>
+  <main>
+    <h2>?</h2>
+    <div>
+      <h1>Sandworm is currently under maintenance</h1>
+      <p>We're updating Sandworm and will be back shortly. This page reloads by itself.</p>
     </div>
-    <div class="mt-6 flex flex-row flex-wrap items-center justify-center gap-5">
-      <a href="" class="cursor-pointer text-sm font-medium text-accent hover:underline">Refresh</a>
-    </div>
-    <div class="absolute bottom-0 flex w-full items-center justify-center">
-      <img src="/_down/server-error.png" alt="" width="1322" height="375" class="h-auto max-w-full">
-    </div>
+    <a href="">Refresh</a>
+    <img src="/_down/server-error.png" alt="" width="1322" height="375">
   </main>
 </body>
 </html>
