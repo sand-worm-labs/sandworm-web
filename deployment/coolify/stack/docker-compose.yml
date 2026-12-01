@@ -73,13 +73,22 @@ services:
     environment:
       JUPYTER_TOKEN: ${JUPYTER_TOKEN:?}
     volumes:
-      - jupyter-work:/home/sandwormuser/work
+      # The whole home: notebooks' files and saved query results live there, not in work/.
+      - jupyter-work:/home/sandwormuser
     command: >
       jupyter server --ip=0.0.0.0
       --ZMQChannelsWebsocketConnection.iopub_data_rate_limit=1.0e10
       --ZMQChannelsWebsocketConnection.iopub_msg_rate_limit=1.0e6
       --ServerApp.max_body_size=107374182400
+      --MappingKernelManager.cull_idle_timeout=7200
+      --MappingKernelManager.cull_interval=300
+      --MappingKernelManager.cull_connected=True
       --no-browser
+    # Kernels idle for 2 hours end (the api stays connected to them, hence
+    # cull_connected). A notebook that outgrows the limit loses its own kernel
+    # instead of taking Postgres down with it.
+    mem_limit: 4g
+    memswap_limit: 4g
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8888/api || exit 1"]
       interval: 10s
