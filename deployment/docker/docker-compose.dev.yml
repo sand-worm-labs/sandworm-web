@@ -169,11 +169,9 @@ services:
     command:
       - --providers.file.filename=/etc/traefik/dev.yml
       - --entrypoints.app.address=:8081
-      - --entrypoints.terminal.address=:8082
       - --entrypoints.landing.address=:8080
       # The same timeouts as Coolify's proxy (deployment/coolify/README.md).
       - --entrypoints.app.transport.respondingTimeouts.readTimeout=0
-      - --entrypoints.terminal.transport.respondingTimeouts.readTimeout=0
     volumes:
       - ./traefik.dev.yml:/etc/traefik/dev.yml:ro
 

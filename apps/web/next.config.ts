@@ -27,8 +27,7 @@ const contentSecurityPolicy = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  // The terminal frames /embed pages (a briefing's cell outputs).
-  `frame-ancestors 'self' ${process.env.NEXT_PUBLIC_TERMINAL_URL ?? "http://localhost:8082"}`,
+  "frame-ancestors 'self'",
 ].join("; ");
 
 const securityHeaders = [

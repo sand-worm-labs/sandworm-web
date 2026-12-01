@@ -21,7 +21,6 @@ Interval 60s, retries 2 unless noted. Replace `<domain>` with
 |---|---|---|---|
 | Web app | HTTP(s) | `https://app.<domain>/` | 200 |
 | API | HTTP(s) - Keyword | `https://app.<domain>/.well-known/oauth-authorization-server` | keyword `issuer` |
-| Terminal | HTTP(s) | `https://terminal.<domain>/` | 2xx/3xx |
 | MCP | HTTP(s) | `https://mcp.<domain>/health` | 200 |
 | Landing | HTTP(s) | `https://<domain>/` (production: `https://sandwormlab.xyz/`) | 200 |
 | Live editing (Yjs) | TCP Port | `app.<domain>` port 443 | open |

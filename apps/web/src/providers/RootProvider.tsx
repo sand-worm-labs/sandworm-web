@@ -1,12 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ThemeProvider } from "next-themes";
 
 import { ExternalLinkProvider } from "@/components/ExternalLink/ExternalLinkProvider";
 import { GraphQLProvider } from "@/graphql/provider";
 import { NEXT_PUBLIC_API_URL } from "@/utils/env";
 
-import { ThemeProvider } from "./ThemeProvider";
 import AppProvider from "./AppProvider";
 import { PowerToolsBootstrap } from "./PowerToolsBootstrap";
 

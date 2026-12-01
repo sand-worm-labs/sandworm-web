@@ -19,7 +19,7 @@ import {
 import { UserAvatar } from "@sandworm/ui/kit/user-avatar";
 import { cn } from "@sandworm/ui/lib/utils";
 
-// The header shared by every Sandworm app (web, terminal). Apps pass their
+// The header shared by every Sandworm app. Apps pass their
 // own data and links; the look lives here so the two never drift apart.
 // Apps that use this must let Tailwind scan packages/ui/src (see kit/README).
 
@@ -139,7 +139,7 @@ const SIGN_IN_CLASS =
   "px-3 sm:px-3.5 py-1.5 whitespace-nowrap rounded-md border border-border-secondary dark:border-border-tertiary text-sm font-medium text-ink-100 dark:text-white hover:bg-hover-bg hover:border-hover-border dark:hover:bg-base-600 transition-colors";
 
 // A button when the app opens its own sign-in (web's modal), a link when
-// sign-in is on another page or app (terminal).
+// sign-in is on another page or app.
 export function SignInButton(
   props:
     | { onClick: () => void; href?: never }

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# One image recipe for every Node app in the monorepo: api, web, terminal,
+# One image recipe for every Node app in the monorepo: api, web,
 # landing-page and mcp. Build it from the repo root and pick the app with
 # build args:
 #
@@ -9,7 +9,7 @@
 #
 # The compose file (deployment/coolify/stack) sets each service's working
 # directory and start command. NEXT_PUBLIC_* and PUBLIC_* values are baked in
-# at build time, so web, terminal and landing images are built per environment.
+# at build time, so web and landing images are built per environment.
 
 # 22.14 or later: older images ship a corepack whose npm signing keys have been
 # rotated, so it refuses to fetch pnpm ("Cannot find matching keyid").
@@ -53,7 +53,6 @@ ARG NEXT_PUBLIC_LANDING_URL
 ARG NEXT_PUBLIC_YJS_WS_URL
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
 ARG NEXT_PUBLIC_GITHUB_CLIENT_ID
-ARG NEXT_PUBLIC_TERMINAL_URL
 ARG NEXT_PUBLIC_WEB_APP_URL
 ARG NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID
 ARG PUBLIC_APP_URL

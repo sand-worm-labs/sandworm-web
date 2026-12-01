@@ -15,9 +15,9 @@ export type CookieName = typeof COOKIES[keyof typeof COOKIES];
 const isProduction = process.env.NODE_ENV === 'production';
 
 // The parent domain the session cookies are set on, e.g. ".sandwormlab.xyz",
-// so that app. and terminal. both receive them. Left unset (dev), the cookies
-// stay on the API's own host; browsers ignore ports, so localhost:8081 and
-// localhost:8082 still share them.
+// so that app. and the sub-apps all receive them. Left unset (dev), the cookies
+// stay on the API's own host; browsers ignore ports, so every localhost app
+// still shares them.
 const cookieDomain = process.env.AUTH_COOKIE_DOMAIN?.trim() || undefined;
 
 const TOKEN_COOKIES = [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE] as const;

@@ -8,7 +8,7 @@ and Uptime Kuma watching it, and restic backing it up offsite.
 deployment/coolify/
   server/bootstrap.sh        fresh Ubuntu → Coolify host (firewall, swap, Coolify, restic)
   server/restic/             nightly backup + restore, systemd timer
-  docker/node.Dockerfile     api, web, terminal, landing, mcp (one recipe, APP build arg)
+  docker/node.Dockerfile     api, web, landing, mcp (one recipe, APP build arg)
   docker/ai.Dockerfile       the AI service (apps/ai submodule)
   stack/docker-compose.yml   the product: apps, data, Traefik routing, migrations
   stack/.env.example         every setting the stack reads
@@ -32,7 +32,7 @@ Settings and secrets live in Coolify and in GitHub environments, never in git.
   `/socket.io`, the OAuth discovery document and `/authorize|/token|/register`
   go to the api, `/yjs` to the api's live-editing socket (port 8005), the rest to
   web. Every other subdomain but `mcp.` sends `/api` to the api too.
-- **Sandworm sign-in on any sub-app** (`terminal.`, `stock.`, ...): host it on a
+- **Sandworm sign-in on any sub-app** (`stock.`, ...): host it on a
   subdomain and it shares the login cookie (set on the parent domain). Call your
   own `/api/graphql` with `credentials: "include"`: `currentUser` says who is
   signed in. Signed out, send them to
@@ -46,7 +46,7 @@ Settings and secrets live in Coolify and in GitHub environments, never in git.
 
 1. **Server.** Fresh Ubuntu 22.04/24.04, at least 4 vCPU / 8 GB (Jupyter and
    Next.js are hungry). Add your SSH key.
-2. **DNS.** A records to the server's IP: `app.`, `terminal.`, `mcp.`,
+2. **DNS.** A records to the server's IP: `app.`, `mcp.`,
    `grafana.` and the bare domain (staging: under `staging.sandwormlab.xyz`).
 3. **Bootstrap.** Copy `server/` to the server and run as root:
    ```bash
@@ -140,7 +140,7 @@ been restored isn't one yet.
 ## Moving production over
 
 1. Staging works end to end: sign-in (Google, GitHub), notebooks run, chat
-   streams, live editing syncs, MCP OAuth from a real client, terminal sign-in.
+   streams, live editing syncs, MCP OAuth from a real client.
 2. Set up the production server the same way (`main` branch, `production`
    GitHub environment, production hostnames, `LANDING_WWW_HOST=www.sandwormlab.xyz`).
    Deploy it once against an empty database to check it boots.
@@ -171,4 +171,4 @@ Things written to Coolify's conventions that only a real deploy proves:
   If routes 404, add the label `traefik.docker.network` with the stack's network name.
 - `$$` in the OAuth rewrite labels reaches Traefik as a single `$`.
 - `exclude_from_hc` keeps the finished `migrate` container from marking the stack unhealthy.
-- The web and terminal builds don't need the api during `next build`.
+- The web build doesn't need the api during `next build`.
