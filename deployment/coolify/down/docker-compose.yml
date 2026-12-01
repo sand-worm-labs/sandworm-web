@@ -6,7 +6,7 @@
 #   - an app's container is gone or never started: the catch-all router below,
 #     priority 50, under the apps' 60 and over Coolify's own fallback page
 #   - an app answers 502-504: the sandworm-down middleware, used by the stack's
-#     web, terminal and landing routers (not the api or mcp: their clients want JSON)
+#     web and landing routers (not the api or mcp: their clients want JSON)
 # It also holds the http -> https redirect, so that works while the apps are down.
 #
 # Settings: DOMAIN, the stack's base domain (staging.sandwormlab.xyz,
@@ -14,7 +14,7 @@
 # (www.sandwormlab.xyz), as in the stack. A host without DNS fails the certificate.
 
 x-hosts: &hosts >-
-  Host(`app.${DOMAIN:?}`) || Host(`terminal.${DOMAIN:?}`) || Host(`mcp.${DOMAIN:?}`)
+  Host(`app.${DOMAIN:?}`) || Host(`mcp.${DOMAIN:?}`)
   || Host(`${DOMAIN:?}`) || Host(`${LANDING_WWW_HOST:-${DOMAIN}}`)
 
 services:
@@ -43,7 +43,7 @@ services:
 
       # The page's image, from here even while the app behind the host is up.
       traefik.http.routers.sandworm-down-assets.rule: >-
-        (Host(`app.${DOMAIN:?}`) || Host(`terminal.${DOMAIN:?}`) || Host(`${DOMAIN:?}`)
+        (Host(`app.${DOMAIN:?}`) || Host(`${DOMAIN:?}`)
         || Host(`${LANDING_WWW_HOST:-${DOMAIN}}`)) && PathPrefix(`/_down/`)
       traefik.http.routers.sandworm-down-assets.priority: "200"
       traefik.http.routers.sandworm-down-assets.entrypoints: https

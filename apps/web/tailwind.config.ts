@@ -12,7 +12,7 @@ const config: Config = {
     // generated and the element is silently unstyled.
     "./src/styles/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/lib/**/*.{js,ts,jsx,tsx,mdx}",
-    // The header and search shared with the terminal keep their class names in packages/ui.
+    // The shared header and search keep their class names in packages/ui.
     "../../packages/ui/src/kit/app-header.tsx",
     "../../packages/ui/src/kit/user-avatar.tsx",
     "../../packages/ui/src/kit/search-palette.tsx",

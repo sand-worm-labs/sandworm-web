@@ -87,8 +87,8 @@ services:
     # Kernels idle for 2 hours end (the api stays connected to them, hence
     # cull_connected). A notebook that outgrows the limit loses its own kernel
     # instead of taking Postgres down with it.
-    mem_limit: 4g
-    memswap_limit: 4g
+    mem_limit: 2g
+    memswap_limit: 2g
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8888/api || exit 1"]
       interval: 10s
@@ -183,7 +183,7 @@ services:
       traefik.http.routers.sandworm-yjs.service: sandworm-yjs
       traefik.http.services.sandworm-yjs.loadbalancer.server.port: "8005"
 
-      # The api at /api on every sub-app's own origin (terminal., stock., ...),
+      # The api at /api on every sub-app's own origin (stock., ...),
       # so Sandworm sign-in works on all of them: the login cookie is on the
       # parent domain (AUTH_COOKIE_DOMAIN) and the browser sends it without CORS.
       # No certresolver: each sub-app's own router gets its host's certificate.
@@ -222,29 +222,6 @@ services:
       traefik.http.routers.sandworm-web.tls.certresolver: letsencrypt
       traefik.http.routers.sandworm-web.service: sandworm-web
       traefik.http.services.sandworm-web.loadbalancer.server.port: "3000"
-
-  terminal:
-    <<: *pull
-    image: ghcr.io/sand-worm-labs/sandworm-terminal:${IMAGE_TAG:?}
-    working_dir: /repo/apps/terminal
-    command: ["./node_modules/.bin/next", "start", "-p", "3002", "-H", "0.0.0.0"]
-    environment:
-      PORT: "3002"
-      INTERNAL_API_URL: http://api:8003
-    depends_on:
-      api:
-        condition: service_healthy
-    healthcheck: *next-health
-    labels:
-      <<: *tls
-      traefik.http.routers.sandworm-terminal.rule: Host(`${TERMINAL_HOST:?}`)
-      traefik.http.routers.sandworm-terminal.priority: "60"
-      traefik.http.routers.sandworm-terminal.middlewares: sandworm-down
-      traefik.http.routers.sandworm-terminal.entrypoints: https
-      traefik.http.routers.sandworm-terminal.tls: "true"
-      traefik.http.routers.sandworm-terminal.tls.certresolver: letsencrypt
-      traefik.http.routers.sandworm-terminal.service: sandworm-terminal
-      traefik.http.services.sandworm-terminal.loadbalancer.server.port: "3002"
 
   mcp:
     <<: *pull

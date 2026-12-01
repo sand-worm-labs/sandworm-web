@@ -197,8 +197,7 @@ export function EditorAwarenessProvider(props: Props) {
     }
   }, [state.cursorBlockId, state.scrollIntoView, props.scrollViewRef]);
 
-  // `?block=<id>` opens the notebook at that cell, e.g. from a terminal
-  // briefing item. Cells render after the document loads, so wait for it.
+  // `?block=<id>` opens the notebook at that cell. Cells render after the document loads, so wait for it.
   useEffect(() => {
     const blockId = new URLSearchParams(window.location.search).get("block");
     if (!blockId) {
