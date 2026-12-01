@@ -8,7 +8,7 @@ import { useGoogleLogin } from "@react-oauth/google";
 import { toast } from "sonner";
 
 import { getReferralCode } from "@/utils/referral";
-import { needsUsername } from "@/components/Editor/hooks/useAuth";
+import { needsProfile } from "@/components/Editor/hooks/useAuth";
 import { useSessionStore } from "@/store/session";
 import {
   NEXT_PUBLIC_API_URL,
@@ -72,7 +72,7 @@ export const SocialLogin = ({ variant = "signup" }: SocialLoginProps) => {
       const callback = new URLSearchParams(window.location.search).get(
         "callback"
       );
-      if (needsUsername(data?.user))
+      if (needsProfile(data?.user))
         router.push(
           `/claim${callback ? `?callback=${encodeURIComponent(callback)}` : ""}`
         );

@@ -4,7 +4,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThanOrEqual, In } from 'typeorm';
 import { PubSubPayloadEntity } from '@sandworm/postgresql-typeorm';
 
-const PUB_SUB_PAYLOAD_TTL_MS = 1000 * 60 * 60 * 24;
+// A payload is read within moments of being written
+const PUB_SUB_PAYLOAD_TTL_MS = 1000 * 60 * 60;
 const BATCH_SIZE = 1000;
 
 @Injectable()

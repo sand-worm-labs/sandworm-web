@@ -20,6 +20,11 @@ import {
 export const needsUsername = (user?: { username?: string | null } | null) =>
   !!user && (!user.username || /^user\d{8}$/.test(user.username));
 
+// A wallet comes with no name either, so /claim asks for it first.
+export const needsProfile = (
+  user?: { username?: string | null; firstName?: string | null } | null
+) => !!user && (!user.firstName || needsUsername(user));
+
 // =====================================
 // ⬢ Types
 // =====================================
@@ -323,7 +328,7 @@ export const useSession = ({
           error ? `error: ${error.message}` : "no currentUser returned"
         );
         router.replace(`/signin?callback=${back}`);
-      } else if (needsUsername(data.currentUser.user)) {
+      } else if (needsProfile(data.currentUser.user)) {
         router.replace(`/claim?callback=${back}`);
       }
     }
