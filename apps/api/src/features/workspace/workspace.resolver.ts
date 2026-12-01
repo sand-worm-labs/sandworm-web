@@ -56,10 +56,15 @@ export class WorkspaceResolver {
 
   @Query(() => Workspace, {
     name: 'getPersonalWorkspace',
-    description: "The signed-in user's personal workspace: the one they were given first and own alone",
+    description:
+      "The signed-in user's personal workspace: the one they were given first and own alone",
   })
-  async getPersonalWorkspace(@CurrentUser('id') userId: string): Promise<Workspace> {
-    return Workspace.fromEntity(await this.workspaceService.getPersonalWorkspace(userId));
+  async getPersonalWorkspace(
+    @CurrentUser('id') userId: string,
+  ): Promise<Workspace> {
+    return Workspace.fromEntity(
+      await this.workspaceService.getPersonalWorkspace(userId),
+    );
   }
 
   @Query(() => [WorkspaceMember], {

@@ -99,7 +99,11 @@ export class WorkspaceService {
     return Workspace.fromEntities(workspaces);
   }
 
-  async createWorkspace(data: { ownerId: string; name: string; isPersonal?: boolean }): Promise<Workspace> {
+  async createWorkspace(data: {
+    ownerId: string;
+    name: string;
+    isPersonal?: boolean;
+  }): Promise<Workspace> {
     validateUUID(data.ownerId, 'Owner ID');
     validateNonEmptyString(data.name, 'Workspace name');
     validateStringLength(data.name, 'Workspace name', 255);
@@ -199,7 +203,9 @@ export class WorkspaceService {
   /// (Stocks) is done, whichever workspace they last had open.
   async getPersonalWorkspace(userId: string): Promise<WorkspaceEntity> {
     validateUUID(userId, 'User ID');
-    const personal = await this.workspaceRepository.findOne({ where: { ownerId: userId, isPersonal: true } });
+    const personal = await this.workspaceRepository.findOne({
+      where: { ownerId: userId, isPersonal: true },
+    });
     if (personal) return personal;
 
     // A person with no workspace gets their first (marked personal) here; one who has only others takes the oldest
