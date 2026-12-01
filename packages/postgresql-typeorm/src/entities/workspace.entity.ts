@@ -47,6 +47,10 @@ export class WorkspaceEntity extends AbstractEntity {
   @Column({ name: 'owner_id', nullable: true })
   ownerId!: string;
 
+  // The workspace a person is given when they join, which is theirs alone: what runs for them from another app (Stocks) runs here
+  @Column({ name: 'is_personal', default: false })
+  isPersonal!: boolean;
+
   @Column({ name: 'assistant_model', default: 'deepseek/deepseek-v4-flash-0731' })
   assistantModel!: string;
 

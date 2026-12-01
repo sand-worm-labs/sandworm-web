@@ -55,6 +55,9 @@ export class Workspace {
   @StringField()
   assistantModel: string;
 
+  @BooleanField()
+  isPersonal: boolean;
+
   static fromEntity(entity: WorkspaceEntity): Workspace {
     const workspace = new Workspace();
     workspace.id = entity.id;
@@ -66,6 +69,7 @@ export class Workspace {
     workspace.plan = entity.plan;
     workspace.ownerId = entity.ownerId;
     workspace.assistantModel = entity.assistantModel;
+    workspace.isPersonal = entity.isPersonal;
     workspace.icon = entity.icon;
     return workspace;
   }
