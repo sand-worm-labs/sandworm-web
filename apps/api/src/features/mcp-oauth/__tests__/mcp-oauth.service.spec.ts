@@ -1,6 +1,8 @@
 import { randomBytes, createHash } from 'crypto';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { OauthClientsService } from '@/features/oauth/oauth-clients.service';
+import { OauthService } from '@/features/oauth/oauth.service';
 import { McpOauthService } from '../mcp-oauth.service';
 
 // End-to-end exercise of the whole register -> authorize -> code -> token ->
@@ -64,10 +66,14 @@ function makeService() {
     },
   } as any;
 
-  return { service: new McpOauthService(config, redis, authService) };
+  const clients = new OauthClientsService(config, redis);
+  return {
+    service: new McpOauthService(config, clients, authService),
+    oauth: new OauthService(redis, clients, authService),
+  };
 }
 
-async function registerAndAuthorize(service: McpOauthService) {
+async function registerAndAuthorize(service: McpOauthService, oauth: OauthService) {
   const client = await service.registerClient({
     redirect_uris: ['http://127.0.0.1:9999/callback'],
     client_name: 'Test Client',
@@ -75,7 +81,7 @@ async function registerAndAuthorize(service: McpOauthService) {
 
   const codeVerifier = base64url(randomBytes(32));
   const codeChallenge = base64url(createHash('sha256').update(codeVerifier).digest());
-  const authorizeParams = await service.validateAuthorizeParams({
+  const authorizeParams = await oauth.validateAuthorizeParams({
     response_type: 'code',
     client_id: client.client_id,
     redirect_uri: client.redirect_uris[0],
@@ -88,15 +94,16 @@ async function registerAndAuthorize(service: McpOauthService) {
   return { client, codeVerifier, authorizeParams };
 }
 
-describe('McpOauthService', () => {
+// The MCP clients' whole way in: the shared OAuth server (features/oauth) plus what only MCP adds (registering, introspecting)
+describe('MCP OAuth', () => {
   it('runs the full register -> authorize -> code -> token -> introspect flow', async () => {
-    const { service } = makeService();
-    const { client, codeVerifier, authorizeParams } = await registerAndAuthorize(service);
+    const { service, oauth } = makeService();
+    const { client, codeVerifier, authorizeParams } = await registerAndAuthorize(service, oauth);
 
     expect(authorizeParams.clientName).toBe('Test Client');
 
-    const code = await service.issueCode(authorizeParams, FAKE_USER.id);
-    const tokens = await service.exchangeCode({
+    const code = await oauth.issueCode(authorizeParams, FAKE_USER.id);
+    const tokens = await oauth.exchangeCode({
       code,
       codeVerifier,
       redirectUri: client.redirect_uris[0],
@@ -116,24 +123,24 @@ describe('McpOauthService', () => {
   });
 
   it('rejects a replayed authorization code', async () => {
-    const { service } = makeService();
-    const { client, codeVerifier, authorizeParams } = await registerAndAuthorize(service);
-    const code = await service.issueCode(authorizeParams, FAKE_USER.id);
+    const { service, oauth } = makeService();
+    const { client, codeVerifier, authorizeParams } = await registerAndAuthorize(service, oauth);
+    const code = await oauth.issueCode(authorizeParams, FAKE_USER.id);
 
     const exchange = () =>
-      service.exchangeCode({ code, codeVerifier, redirectUri: client.redirect_uris[0], clientId: client.client_id });
+      oauth.exchangeCode({ code, codeVerifier, redirectUri: client.redirect_uris[0], clientId: client.client_id });
 
     await exchange();
     await expect(exchange()).rejects.toThrow(/invalid, expired, or already used/);
   });
 
   it('rejects a code exchange with the wrong PKCE verifier', async () => {
-    const { service } = makeService();
-    const { client, authorizeParams } = await registerAndAuthorize(service);
-    const code = await service.issueCode(authorizeParams, FAKE_USER.id);
+    const { service, oauth } = makeService();
+    const { client, authorizeParams } = await registerAndAuthorize(service, oauth);
+    const code = await oauth.issueCode(authorizeParams, FAKE_USER.id);
 
     await expect(
-      service.exchangeCode({
+      oauth.exchangeCode({
         code,
         codeVerifier: 'not-the-right-verifier',
         redirectUri: client.redirect_uris[0],
@@ -143,12 +150,12 @@ describe('McpOauthService', () => {
   });
 
   it('renews a session from its refresh token, and the new token introspects as active', async () => {
-    const { service } = makeService();
-    const { client, codeVerifier, authorizeParams } = await registerAndAuthorize(service);
-    const code = await service.issueCode(authorizeParams, FAKE_USER.id);
-    const first = await service.exchangeCode({ code, codeVerifier, redirectUri: client.redirect_uris[0], clientId: client.client_id });
+    const { service, oauth } = makeService();
+    const { client, codeVerifier, authorizeParams } = await registerAndAuthorize(service, oauth);
+    const code = await oauth.issueCode(authorizeParams, FAKE_USER.id);
+    const first = await oauth.exchangeCode({ code, codeVerifier, redirectUri: client.redirect_uris[0], clientId: client.client_id });
 
-    const renewed = await service.refresh(first.refreshToken);
+    const renewed = await oauth.refresh(first.refreshToken);
 
     expect(renewed.accessToken).toBeTruthy();
     expect(renewed.expiresIn).toBeGreaterThan(0);
@@ -156,16 +163,16 @@ describe('McpOauthService', () => {
   });
 
   it('rejects a refresh with a missing or invalid refresh token', async () => {
-    const { service } = makeService();
-    await expect(service.refresh(undefined)).rejects.toThrow('refresh_token is required');
-    await expect(service.refresh('not-a-token')).rejects.toThrow('Invalid or expired refresh token');
+    const { oauth } = makeService();
+    await expect(oauth.refresh(undefined)).rejects.toThrow('refresh_token is required');
+    await expect(oauth.refresh('not-a-token')).rejects.toThrow('Invalid or expired refresh token');
   });
 
   it('rejects introspection with the wrong shared key', async () => {
-    const { service } = makeService();
-    const { client, codeVerifier, authorizeParams } = await registerAndAuthorize(service);
-    const code = await service.issueCode(authorizeParams, FAKE_USER.id);
-    const tokens = await service.exchangeCode({
+    const { service, oauth } = makeService();
+    const { client, codeVerifier, authorizeParams } = await registerAndAuthorize(service, oauth);
+    const code = await oauth.issueCode(authorizeParams, FAKE_USER.id);
+    const tokens = await oauth.exchangeCode({
       code,
       codeVerifier,
       redirectUri: client.redirect_uris[0],
@@ -176,10 +183,10 @@ describe('McpOauthService', () => {
   });
 
   it('rejects an unregistered client_id at /authorize', async () => {
-    const { service } = makeService();
+    const { oauth } = makeService();
 
     await expect(
-      service.validateAuthorizeParams({
+      oauth.validateAuthorizeParams({
         response_type: 'code',
         client_id: 'never-registered',
         redirect_uri: 'http://127.0.0.1:9999/callback',
@@ -191,11 +198,11 @@ describe('McpOauthService', () => {
   });
 
   it("rejects a redirect_uri that wasn't registered for the client", async () => {
-    const { service } = makeService();
+    const { service, oauth } = makeService();
     const client = await service.registerClient({ redirect_uris: ['http://127.0.0.1:9999/callback'] });
 
     await expect(
-      service.validateAuthorizeParams({
+      oauth.validateAuthorizeParams({
         response_type: 'code',
         client_id: client.client_id,
         redirect_uri: 'http://evil.example/callback',
