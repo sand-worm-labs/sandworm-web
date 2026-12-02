@@ -1,12 +1,14 @@
+import { AuthProvidersEnum } from '@/common/enums/auth-providers.enum';
 import { AuthService } from '@/features/auth/core/auth.service';
 import { LoginResponseDto } from '@/features/auth/core/dto/login-response.dto';
 import { setTokenCookies } from '@/features/auth/core/utils/cookie';
+import { UserService } from '@/features/user/user.service';
 import { Body, Controller, Post, Res, SerializeOptions } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiPublic } from '@sandworm/api/decorators/http.decorators';
 import type { FastifyReply as FastifyReplyType } from 'fastify';
+import { AuthDynamicService } from './auth-dynamic.service';
 import { AuthDynamicLoginDto } from './dto/auth-dynamic-login.dto';
-import { DynamicSignInService } from './dynamic-sign-in.service';
 
 @ApiTags('Auth')
 @Controller({
@@ -16,7 +18,8 @@ import { DynamicSignInService } from './dynamic-sign-in.service';
 export class AuthDynamicController {
   constructor(
     private readonly authService: AuthService,
-    private readonly dynamicSignIn: DynamicSignInService,
+    private readonly authDynamicService: AuthDynamicService,
+    private readonly userService: UserService,
   ) {}
 
   @SerializeOptions({
@@ -32,7 +35,28 @@ export class AuthDynamicController {
     @Body() loginDto: AuthDynamicLoginDto,
     @Res({ passthrough: true }) response: FastifyReplyType,
   ): Promise<LoginResponseDto> {
-    const { user, roles } = await this.dynamicSignIn.signIn(loginDto.token);
+    const { wallets, ...profile } =
+      await this.authDynamicService.getProfileByToken(loginDto.token);
+    const { user, roles } = await this.authService.validateSocialLogin(
+      AuthProvidersEnum.dynamic,
+      profile,
+    );
+
+    // Keep the wallets Dynamic verified on the account, next to any it already has
+    if (wallets.length) {
+      const settings = await this.userService
+        .getUserSettings(user.id)
+        .catch(() => null);
+      const known = new Set(
+        (settings?.wallets ?? []).map((w) => w.address.toLowerCase()),
+      );
+      const added = wallets.filter((address) => !known.has(address));
+      if (added.length)
+        await this.userService.updateWallets(user.id, [
+          ...(settings?.wallets ?? []),
+          ...added.map((address) => ({ chain: 'ethereum', address })),
+        ]);
+    }
 
     const {
       accessToken,

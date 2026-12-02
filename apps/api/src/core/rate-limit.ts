@@ -13,7 +13,7 @@ export const RATE_LIMITS = {
 
 type Bucket = keyof typeof RATE_LIMITS;
 
-const AUTH_PATHS = /\/auth\/(email\/(login|register|confirm(\/new)?)|forgot\/password|reset\/password|(google|github)\/login|app\/token)\/?$/;
+const AUTH_PATHS = /\/auth\/(email\/(login|register|confirm(\/new)?)|forgot\/password|reset\/password|(google|github)\/login)\/?$/;
 const RUN_PATHS = /\/documents\/[^/]+\/(run|view\/run)\/?$/;
 
 function path(request: FastifyRequest): string {
