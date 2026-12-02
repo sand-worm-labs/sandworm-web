@@ -38,6 +38,7 @@ import openrouterConfig from './infrastructure/openrouter/config/openrouter.conf
 import trinoConfig from './infrastructure/datasource/dune/config/trino.config';
 import etherscanConfig from './infrastructure/datasource/etherscan/config/etherscan.config';
 import mcpOauthConfig from './features/mcp-oauth/config/mcp-oauth.config';
+import appAuthConfig from './features/app-auth/config/app-auth.config';
 
 const configModule = ConfigModule.forRoot({
   isGlobal: true,
@@ -54,6 +55,7 @@ const configModule = ConfigModule.forRoot({
     trinoConfig,
     etherscanConfig,
     mcpOauthConfig,
+    appAuthConfig,
   ],
   envFilePath: ['.env'],
 });

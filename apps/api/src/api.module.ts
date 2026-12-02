@@ -28,6 +28,7 @@ import { AiExecutionModule } from './features/ai-execution/ai-execution.module';
 import { AuditModule } from './features/audit/audit.module';
 import { NotebookBlocksModule } from './features/notebook-blocks/notebook-blocks.module';
 import { McpOauthModule } from './features/mcp-oauth/mcp-oauth.module';
+import { AppAuthModule } from './features/app-auth/app-auth.module';
 
 @Module({
     imports: [
@@ -46,6 +47,7 @@ import { McpOauthModule } from './features/mcp-oauth/mcp-oauth.module';
         AuthDynamicModule,
         AuthGithubModule,
         McpOauthModule,
+        AppAuthModule,
 
         // Infrastructure
         MailModule,
