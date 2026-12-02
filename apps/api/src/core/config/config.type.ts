@@ -13,6 +13,7 @@ import { RedisConfig } from '@/infrastructure/redis/redis.config';
 import { TrinoConfig } from '@/infrastructure/datasource/dune/config/trino-config.type';
 import { EtherscanConfig } from '@/infrastructure/datasource/etherscan/config/etherscan-config.type';
 import { McpOauthConfig } from '@/features/mcp-oauth/config/mcp-oauth-config.type';
+import { OauthConfig } from '@/features/oauth/config/oauth-config.type';
 
 export type AllConfigType = {
   app: AppConfig;
@@ -30,4 +31,5 @@ export type AllConfigType = {
   trino: TrinoConfig
   etherscan: EtherscanConfig
   mcpOauth: McpOauthConfig
+  oauth: OauthConfig
 };

@@ -1,7 +1,8 @@
 import { AllConfigType } from '@/config/config.type';
 import { AuthService } from '@/features/auth/core/auth.service';
 import { OauthClientsService } from '@/features/oauth/oauth-clients.service';
-import { base64url, constantTimeEquals } from '@/features/oauth/oauth.service';
+import { constantTimeEquals } from '@/features/oauth/constant-time-equals';
+import { base64url } from '@/features/oauth/oauth.service';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';

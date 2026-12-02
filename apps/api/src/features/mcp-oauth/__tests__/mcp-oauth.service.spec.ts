@@ -21,6 +21,7 @@ function makeService() {
   const config = {
     getOrThrow: (key: string) => {
       if (key === 'mcpOauth') return { resource: 'http://localhost:3101/mcp', introspectKey: 'test-introspect-key' };
+      if (key === 'oauth') return { apps: [] };
       throw new Error(`unexpected config key ${key}`);
     },
   } as any;

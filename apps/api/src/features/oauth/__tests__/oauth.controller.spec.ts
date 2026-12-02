@@ -110,10 +110,15 @@ describe('OauthController.token', () => {
     const { controller, reply } = tokenSetup({ refresh });
     await controller.token(
       { grant_type: 'refresh_token', refresh_token: 'old' },
+      { ip: '1.2.3.4' } as any,
       reply,
     );
 
-    expect(refresh).toHaveBeenCalledWith('old');
+    expect(refresh).toHaveBeenCalledWith('old', {
+      clientId: undefined,
+      clientSecret: undefined,
+      ip: '1.2.3.4',
+    });
     expect(reply.send).toHaveBeenCalledWith({
       access_token: 'a',
       refresh_token: 'r',
@@ -130,6 +135,7 @@ describe('OauthController.token', () => {
     });
     await controller.token(
       { grant_type: 'refresh_token', refresh_token: 'bad' },
+      { ip: '1.2.3.4' } as any,
       reply,
     );
 
@@ -142,7 +148,11 @@ describe('OauthController.token', () => {
 
   it('still rejects other grant types', async () => {
     const { controller, reply } = tokenSetup({});
-    await controller.token({ grant_type: 'password' }, reply);
+    await controller.token(
+      { grant_type: 'password' },
+      { ip: '1.2.3.4' } as any,
+      reply,
+    );
 
     expect(reply.status).toHaveBeenCalledWith(400);
     expect(reply.send).toHaveBeenCalledWith({

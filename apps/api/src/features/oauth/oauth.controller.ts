@@ -170,7 +170,9 @@ export class OauthController {
       redirect_uri?: string;
       client_id?: string;
       refresh_token?: string;
+      client_secret?: string;
     },
+    @Req() req: FastifyRequest,
     @Res() reply: FastifyReply,
   ): Promise<void> {
     if (
@@ -186,12 +188,18 @@ export class OauthController {
     try {
       const tokens =
         body.grant_type === 'refresh_token'
-          ? await this.oauth.refresh(body.refresh_token)
+          ? await this.oauth.refresh(body.refresh_token, {
+              clientId: body.client_id,
+              clientSecret: body.client_secret,
+              ip: req.ip,
+            })
           : await this.oauth.exchangeCode({
               code: body.code ?? '',
               codeVerifier: body.code_verifier ?? '',
               redirectUri: body.redirect_uri ?? '',
               clientId: body.client_id ?? '',
+              clientSecret: body.client_secret,
+              ip: req.ip,
             });
 
       reply.send({

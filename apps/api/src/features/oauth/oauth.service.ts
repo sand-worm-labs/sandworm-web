@@ -1,7 +1,8 @@
 import { AuthService } from '@/features/auth/core/auth.service';
 import { RedisService } from '@/infrastructure/redis/redis.service';
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { createHash, randomBytes, timingSafeEqual } from 'crypto';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { createHash, randomBytes } from 'crypto';
+import { constantTimeEquals } from './constant-time-equals';
 import { OauthClientsService } from './oauth-clients.service';
 
 // One authorize→token round trip. Stored in Redis (not Postgres) because a code is single-use and lives for minutes, not a durable record.
@@ -38,18 +39,13 @@ const CODE_PREFIX = 'mcp-oauth:code:';
 
 export const base64url = (input: Buffer) => input.toString('base64url');
 
-export function constantTimeEquals(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
-}
-
 // The authorization-code flow with PKCE, for every client of ours that signs a person in here (the MCP clients, and our own apps): the
 // request is checked, the person approves on the consent page, a one-time code is issued, and the code is swapped for the same token pair a
 // login here issues.
 @Injectable()
 export class OauthService {
+  private readonly logger = new Logger(OauthService.name);
+
   constructor(
     private readonly redis: RedisService,
     private readonly clients: OauthClientsService,
@@ -131,7 +127,12 @@ export class OauthService {
     codeVerifier: string;
     redirectUri: string;
     clientId: string;
+    clientSecret?: string;
+    ip?: string;
   }): Promise<TokenResponse> {
+    // An app's secret is checked first, so someone holding only a stolen code can't use it up by trying
+    const secretNumber = await this.checkAppSecret(params);
+
     const key = CODE_PREFIX + params.code;
     const raw = await this.redis.get(key);
     if (!raw)
@@ -156,18 +157,46 @@ export class OauthService {
         'code_verifier does not match code_challenge',
       );
 
-    return this.toTokenResponse(
-      await this.authService.issueTokenPair(pending.userId),
-    );
+    const tokens = await this.authService.issueTokenPair(pending.userId);
+    if (secretNumber !== undefined)
+      this.logger.log(
+        `App signed a person in: app=${params.clientId} user=${pending.userId} ip=${params.ip} secret=${secretNumber}`,
+      );
+    return this.toTokenResponse(tokens);
   }
 
-  // Lets a client renew its session without sending the user back through /authorize, using the same refresh logic as the web app.
-  async refresh(refreshToken: string | undefined): Promise<TokenResponse> {
+  // Lets a client renew its session without sending the user back through /authorize, using the same refresh logic as the web app. An app
+  // that says who it is has to show its secret too.
+  async refresh(
+    refreshToken: string | undefined,
+    app?: { clientId?: string; clientSecret?: string; ip?: string },
+  ): Promise<TokenResponse> {
     if (!refreshToken)
       throw new BadRequestException('refresh_token is required');
+    if (app?.clientId)
+      await this.checkAppSecret({ ...app, clientId: app.clientId });
     return this.toTokenResponse(
       await this.authService.refreshTokens(refreshToken),
     );
+  }
+
+  // For one of our own apps (a client with secrets): its secret must be right. Undefined for any other client, which has none to show.
+  private async checkAppSecret(params: {
+    clientId: string;
+    clientSecret?: string;
+    ip?: string;
+  }): Promise<number | undefined> {
+    const client = await this.clients.find(params.clientId);
+    if (!client?.secrets) return undefined;
+
+    try {
+      return this.clients.checkSecret(client, params.clientSecret ?? '');
+    } catch (error) {
+      this.logger.warn(
+        `App token refused: app=${params.clientId} ip=${params.ip} reason=secret`,
+      );
+      throw error;
+    }
   }
 
   private toTokenResponse(
