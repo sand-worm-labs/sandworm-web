@@ -1,20 +1,20 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { HttpService } from '@nestjs/axios';
-import { Observable, Subject, firstValueFrom } from 'rxjs';
-import type { IncomingMessage } from 'http';
 import { AllConfigType } from '@/config/config.type';
 import {
-  MessageContentPart,
+  DocumentPart,
+  FinishReason,
+  ImageUrlPart,
   MessageAttachment,
+  MessageContentPart,
   MessageContentType,
   MessageRole,
-  FinishReason,
   MessageUsage,
   TextPart,
-  ImageUrlPart,
-  DocumentPart,
 } from '@/features/chat/types/message.types';
+import { HttpService } from '@nestjs/axios';
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { IncomingMessage } from 'http';
+import { Observable, Subject, firstValueFrom } from 'rxjs';
 
 export interface ChatAiContext {
   user_id: string;
@@ -47,12 +47,31 @@ export interface StreamCompletionRequest {
 }
 
 export type SsePartEvent =
-  | { type: 'thinking';       thinking: string; duration_ms: number }
-  | { type: 'tool_call';      toolName: string; category: string; params: Record<string, string> }
-  | { type: 'tool_result';    summary: string; rowCount?: number }
-  | { type: 'block_action';   action: 'created' | 'edited' | 'ran' | 'deleted'; blockId: string; blockType: string; blockTitle: string }
-  | { type: 'pending_review'; blocks: { blockId: string; blockType: string; blockTitle: string; action: 'created' | 'edited' }[] }
-  | { type: 'error';          message: string; retryable: boolean };
+  | { type: 'thinking'; thinking: string; duration_ms: number }
+  | {
+      type: 'tool_call';
+      toolName: string;
+      category: string;
+      params: Record<string, string>;
+    }
+  | { type: 'tool_result'; summary: string; rowCount?: number }
+  | {
+      type: 'block_action';
+      action: 'created' | 'edited' | 'ran' | 'deleted';
+      blockId: string;
+      blockType: string;
+      blockTitle: string;
+    }
+  | {
+      type: 'pending_review';
+      blocks: {
+        blockId: string;
+        blockType: string;
+        blockTitle: string;
+        action: 'created' | 'edited';
+      }[];
+    }
+  | { type: 'error'; message: string; retryable: boolean };
 
 export interface SseTokenEvent {
   token: string;
@@ -65,9 +84,9 @@ export interface CompletionDoneEvent {
 }
 
 export type CompletionStreamEvent =
-  | { event: 'part';  data: SsePartEvent }
+  | { event: 'part'; data: SsePartEvent }
   | { event: 'token'; data: SseTokenEvent }
-  | { event: 'done';  data: CompletionDoneEvent };
+  | { event: 'done'; data: CompletionDoneEvent };
 
 @Injectable()
 export class ChatComposerService {
@@ -92,7 +111,9 @@ export class ChatComposerService {
   async generateTitle(request: GenerateTitleRequest): Promise<string> {
     const { url } = this.aiConfig;
 
-    this.logger.log(`Generating title for document ${request.context.document_id}`);
+    this.logger.log(
+      `Generating title for document ${request.context.document_id}`,
+    );
 
     const { data } = await firstValueFrom(
       this.httpService.post<GenerateTitleResponse>(
@@ -109,7 +130,9 @@ export class ChatComposerService {
     return data.title;
   }
 
-  streamCompletion(request: StreamCompletionRequest): Observable<CompletionStreamEvent> {
+  streamCompletion(
+    request: StreamCompletionRequest,
+  ): Observable<CompletionStreamEvent> {
     const subject = new Subject<CompletionStreamEvent>();
 
     this.executeStream(request, subject).catch((err) => {
@@ -155,13 +178,20 @@ export class ChatComposerService {
 
       for (const line of lines) {
         const trimmed = line.trim();
-        if (!trimmed || trimmed === ':' || trimmed.startsWith('event:')) continue;
+        if (!trimmed || trimmed === ':' || trimmed.startsWith('event:'))
+          continue;
 
         if (trimmed.startsWith('data:')) {
           const raw = trimmed.slice(5).trim();
 
           if (raw === '[DONE]') {
-            subject.next({ event: 'done', data: { content: accumulated.trim(), finish_reason: FinishReason.STOP } });
+            subject.next({
+              event: 'done',
+              data: {
+                content: accumulated.trim(),
+                finish_reason: FinishReason.STOP,
+              },
+            });
             subject.complete();
             return;
           }
@@ -174,9 +204,15 @@ export class ChatComposerService {
               accumulated += token;
               subject.next({ event: 'token', data: { token } });
             } else if (parsed.event === 'part') {
-              subject.next({ event: 'part', data: parsed.data as SsePartEvent });
+              subject.next({
+                event: 'part',
+                data: parsed.data as SsePartEvent,
+              });
             } else if (parsed.event === 'done') {
-              subject.next({ event: 'done', data: parsed.data as CompletionDoneEvent });
+              subject.next({
+                event: 'done',
+                data: parsed.data as CompletionDoneEvent,
+              });
               subject.complete();
               return;
             }
@@ -189,7 +225,13 @@ export class ChatComposerService {
 
     stream.on('end', () => {
       if (!subject.closed) {
-        subject.next({ event: 'done', data: { content: accumulated.trim(), finish_reason: FinishReason.STOP } });
+        subject.next({
+          event: 'done',
+          data: {
+            content: accumulated.trim(),
+            finish_reason: FinishReason.STOP,
+          },
+        });
         subject.complete();
       }
     });
@@ -208,7 +250,10 @@ export class ChatComposerService {
 
     if (typeof content === 'string') {
       if (content.trim()) {
-        parts.push({ type: MessageContentType.TEXT, text: content } satisfies TextPart);
+        parts.push({
+          type: MessageContentType.TEXT,
+          text: content,
+        } satisfies TextPart);
       }
     } else {
       parts.push(...content);
@@ -224,15 +269,34 @@ export class ChatComposerService {
   serializeAttachments(attachments: MessageAttachment[]): MessageContentPart[] {
     return attachments.flatMap((att): MessageContentPart[] => {
       if (att.type === 'image') {
-        return [{ type: MessageContentType.IMAGE_URL, image_url: { url: att.url, detail: 'auto' } } satisfies ImageUrlPart];
+        return [
+          {
+            type: MessageContentType.IMAGE_URL,
+            image_url: { url: att.url, detail: 'auto' },
+          } satisfies ImageUrlPart,
+        ];
       }
 
       if (att.type === 'file' && att.mimeType === 'application/pdf') {
-        return [{ type: MessageContentType.DOCUMENT, source: { type: 'url', media_type: 'application/pdf', url: att.url } } satisfies DocumentPart];
+        return [
+          {
+            type: MessageContentType.DOCUMENT,
+            source: {
+              type: 'url',
+              media_type: 'application/pdf',
+              url: att.url,
+            },
+          } satisfies DocumentPart,
+        ];
       }
 
       const label = att.name ?? att.url;
-      return [{ type: MessageContentType.TEXT, text: `[Attached file: ${label}${att.mimeType ? ` (${att.mimeType})` : ''}]` } satisfies TextPart];
+      return [
+        {
+          type: MessageContentType.TEXT,
+          text: `[Attached file: ${label}${att.mimeType ? ` (${att.mimeType})` : ''}]`,
+        } satisfies TextPart,
+      ];
     });
   }
 }
