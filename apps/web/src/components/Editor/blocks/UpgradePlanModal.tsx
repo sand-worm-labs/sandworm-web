@@ -8,14 +8,10 @@ import {
 } from "@headlessui/react";
 import { toast } from "sonner";
 
-import { socialLinks } from "@/data/socialLinks";
+import { ContactUs } from "@/components/Contact/ContactUs";
 import { PaymentPurpose } from "@/generated/graphql";
 
 import { useBasePay } from "../../Settings/useBasePay";
-
-const DISCORD_URL =
-  socialLinks.find(link => link.name === "Discord")?.href ??
-  "https://discord.gg/pftQtpcjK2";
 
 type UpgradePlanModalProps = {
   visible: boolean;
@@ -41,40 +37,36 @@ function BuyCredits(props: { workspaceId: string; onHide: () => void }) {
       <p className="mt-2 text-sm text-ink-500 dark:text-ink-300">
         {canPay
           ? "Buy credits in USDC on Base to keep running. They count until the month ends."
-          : "Paying didn't go through. Join our Discord and we'll top up your workspace."}
+          : "Paying didn't go through."}
       </p>
+      {!canPay && (
+        <div className="mt-4">
+          <ContactUs />
+        </div>
+      )}
       <div className="mt-6 flex justify-end gap-x-2">
-        {canPay ? (
-          [10, 25, 50].map(amount => (
-            <button
-              key={amount}
-              type="button"
-              disabled={paying}
-              onClick={async () => {
-                if (await payNow(PaymentPurpose.Credits, amount)) {
-                  toast.success(
-                    `Added $${amount} of credits. Run the block again.`
-                  );
-                  props.onHide();
-                } else {
-                  setFailed(true);
-                }
-              }}
-              className="rounded-md bg-amber-500 px-3 py-1.5 text-sm font-medium text-black hover:bg-amber-400 disabled:opacity-60"
-            >
-              ${amount}
-            </button>
-          ))
-        ) : (
-          <a
-            href={DISCORD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-md bg-amber-500 px-3 py-1.5 text-sm font-medium text-black hover:bg-amber-400"
-          >
-            Join our Discord
-          </a>
-        )}
+        {canPay
+          ? [10, 25, 50].map(amount => (
+              <button
+                key={amount}
+                type="button"
+                disabled={paying}
+                onClick={async () => {
+                  if (await payNow(PaymentPurpose.Credits, amount)) {
+                    toast.success(
+                      `Added $${amount} of credits. Run the block again.`
+                    );
+                    props.onHide();
+                  } else {
+                    setFailed(true);
+                  }
+                }}
+                className="rounded-md bg-amber-500 px-3 py-1.5 text-sm font-medium text-black hover:bg-amber-400 disabled:opacity-60"
+              >
+                ${amount}
+              </button>
+            ))
+          : null}
       </div>
     </>
   );

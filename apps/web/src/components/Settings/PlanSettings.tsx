@@ -22,6 +22,7 @@ import {
   useSimulateWorkspaceUpgradeMutation,
   WorkspacePlan,
 } from "@/generated/graphql";
+import { ContactUs } from "@/components/Contact/ContactUs";
 
 import {
   useCurrentWorkspaceInfo,
@@ -260,18 +261,10 @@ function WalletPaymentModal({
               </>
             ) : (
               <>
-                <p className="text-sm text-ink-400 dark:text-ink-400 mb-5">
-                  Paying in crypto is not open yet. Message us on Discord and
-                  we&apos;ll get your workspace upgraded.
+                <p className="text-sm text-ink-400 dark:text-ink-400 mb-4">
+                  Paying in crypto is not open yet.
                 </p>
-                <a
-                  href={DISCORD_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full text-center py-2.5 rounded-xl border border-border dark:border-border-tertiary text-ink-100 dark:text-white text-sm font-medium hover:bg-inputBg dark:hover:bg-base-500 transition-colors"
-                >
-                  Message us on Discord
-                </a>
+                <ContactUs />
               </>
             )}
           </DialogPanel>
