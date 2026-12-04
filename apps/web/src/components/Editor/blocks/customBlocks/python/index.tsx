@@ -67,6 +67,8 @@ import HiddenInPublishedButton from "../../HiddenInPublishedButton";
 import EditWithAIForm from "../../EditWithAIForm";
 import ApproveDiffButons from "../../ApproveDiffButtons";
 import { RunningBorderBar } from "../../RunningBorderBar";
+import UpgradePlanModal from "../../UpgradePlanModal";
+import useUpgradeGate from "../../../hooks/useUpgradeGate";
 
 import {
   PythonOutputs,
@@ -352,23 +354,26 @@ function PythonBlock(props: Props) {
 
   // ⬢  Run handler
   // =====================================
+  const gate = useUpgradeGate(props.document.workspaceId);
   const onRun = useCallback(() => {
+    if (!gate.check([])) return;
     props.executionQueue.enqueueBlock(
       blockId,
       props.userId,
       environmentStartedAt,
       { _tag: "python", isSuggestion: false }
     );
-  }, [props.executionQueue, blockId, props.userId, environmentStartedAt]);
+  }, [gate, props.executionQueue, blockId, props.userId, environmentStartedAt]);
 
   const onTry = useCallback(() => {
+    if (!gate.check([])) return;
     props.executionQueue.enqueueBlock(
       blockId,
       props.userId,
       environmentStartedAt,
       { _tag: "python", isSuggestion: true }
     );
-  }, [props.executionQueue, blockId, props.userId, environmentStartedAt]);
+  }, [gate, props.executionQueue, blockId, props.userId, environmentStartedAt]);
 
   const onRunAbort = useCallback(() => {
     switch (status) {
@@ -708,6 +713,13 @@ function PythonBlock(props: Props) {
       }}
       data-block-id={blockId}
     >
+      <UpgradePlanModal
+        visible={gate.visible}
+        outOfCredits={gate.outOfCredits}
+        onHide={gate.onHide}
+        message={gate.message ?? ""}
+        workspaceId={props.document.workspaceId}
+      />
       <div
         className={clsx(
           "relative rounded-2xl border-[1.5px]",

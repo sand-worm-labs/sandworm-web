@@ -15,9 +15,10 @@ import {
   isTextInputBlock,
   isPivotTableBlock,
   isPowerToolboxBlock,
+  getSQLAttributes,
   YBlock,
 } from '@sandworm/editor';
-import { exhaustiveCheck, type Output } from '@sandworm/types';
+import { DATA_SOURCE_QUERY_ENGINE, exhaustiveCheck, type DataSourceId, type Output } from '@sandworm/types';
 import { LockService } from '@/infrastructure/lock/lock.services';
 import { PythonBlockExecutorService } from '@/features/block-executor/services/executors/python-block-executor.service';
 import { SqlBlockExecutorService } from '@/features/block-executor/services/executors/sql-block-executor.service';
@@ -28,6 +29,12 @@ import { DropdownInputBlockExecutorService } from '@/features/block-executor/ser
 import { PivotTableBlockExecutorService } from '@/features/block-executor/services/executors/pivot-table-block-executor.service';
 import { PowerToolboxBlockExecutorService } from '@/features/block-executor/services/executors/power-toolbox-block-executor.service';
 import { DocumentContext, ExecutionContext } from '@/features/block-executor/interfaces';
+import { OUT_OF_COMPUTE_ERROR, type ComputeService } from '@/features/compute/compute.service';
+import type { QueryEngine } from '@/features/compute/config/compute-config.type';
+
+// The kinds of work that run a person's code or queries, and so spend the workspace's credits. Paging through results,
+// saving an input and the like stay free, so a workspace out of credits can still read its notebooks.
+const CHARGED = new Set(['python', 'sql', 'visualization-v2', 'pivot-table', 'power-toolbox']);
 
 export interface DocExecutorServices {
   python: PythonBlockExecutorService;
@@ -39,6 +46,7 @@ export interface DocExecutorServices {
   pivotTable: PivotTableBlockExecutorService;
   powerToolbox: PowerToolboxBlockExecutorService;
   lock: LockService;
+  compute?: ComputeService;
   // Live notebooks execute in the browser, so no server executor runs them.
   runsInBrowser?: () => Promise<boolean>;
 }
@@ -158,6 +166,23 @@ export class DocExecutor {
     }
   }
 
+  // The engine a SQL cell's query runs on; null for every other cell, which runs Python
+  private engineOf(item: ExecutionQueueItem): QueryEngine | null {
+    const block = this.blocks.get(item.getBlockId());
+    if (!block || !isSQLBlock(block)) return null;
+    return DATA_SOURCE_QUERY_ENGINE[getSQLAttributes(block, this.blocks).dataSourceId as DataSourceId] ?? 'duckdb';
+  }
+
+  // What a cell that just ran costs. A query costs its engine's price, but only once it reached the engine: a result or the
+  // engine's own error. One stopped before it (a bad name, the plan check, an abort) is free. Any other cell costs its
+  // seconds of Python.
+  private costOf(compute: ComputeService, item: ExecutionQueueItem, engine: QueryEngine | null, seconds: number): number {
+    if (!engine) return compute.costOf(null, seconds);
+    const block = this.blocks.get(item.getBlockId());
+    const reached = !!block && isSQLBlock(block) && ['success', 'syntax-error'].includes(block.getAttribute('result')?.type ?? '');
+    return reached ? compute.costOf(engine, seconds) : 0;
+  }
+
   private async processBatch(batch: ExecutionQueueBatch): Promise<void> {
     const current = batch.getCurrent();
     if (!current) {
@@ -169,16 +194,42 @@ export class DocExecutor {
     switch (status._tag) {
       case 'running':
       case 'enqueued': {
-        // The time limit starts once the cell holds a slot, not while it waits.
+        const compute = CHARGED.has(current.getMetadata()._tag) ? this.services.compute : undefined;
+        // Python and DuckDB can run on base credits; every other query needs paid ones
+        const engine = this.engineOf(current);
+        const onBase = engine === null || engine === 'duckdb';
+        if (compute) {
+          const balance = await compute.balance(this.workspaceId);
+          if (!compute.canRun(balance, onBase)) {
+            this.markError(
+              current,
+              OUT_OF_COMPUTE_ERROR,
+              onBase
+                ? `This workspace has used its credits for the month. They renew on ${balance.resetsAt.toISOString().slice(0, 10)}; buy more in Settings > Credits.`
+                : 'This query needs paid credits: base credits only pay for Python and DuckDB. Buy credits in Settings > Credits, or upgrade in Settings > Plan.',
+            );
+            break;
+          }
+        }
+
+        // The time limit starts once the cell holds a slot, not while it waits, and so does the compute it uses.
         await this.slots.add(async () => {
           const timeout = this.startItemTimeout(batch, current);
+          const startedAt = Date.now();
           try {
             await this.executeItem(current);
           } finally {
             timeout.stop();
+            await compute?.spend(this.workspaceId, this.costOf(compute, current, engine, (Date.now() - startedAt) / 1000), onBase).catch(err =>
+              this.logger.error({ docId: this.docId, workspaceId: this.workspaceId, err }, 'Could not record compute used'),
+            );
           }
           if (timeout.fired() && current.getCompleteStatus() === 'aborted') {
-            this.markTimedOut(current, timeout.ms);
+            this.markError(
+              current,
+              'TimeoutError',
+              `Stopped after running for ${Math.round(timeout.ms / 1000)} seconds, the time limit for a cell in an unattended run`,
+            );
           }
         });
         break;
@@ -232,18 +283,17 @@ export class DocExecutor {
     return { ms, fired: () => fired, stop: () => clearTimeout(timer) };
   }
 
-  // An abort leaves no trace on the cell once its batch is gone. Whoever reads
-  // the notebook later, in the editor or through the API, needs to see that
-  // the cell was cut off and why, so the reason is stored as the cell's error.
-  private markTimedOut(item: ExecutionQueueItem, timeoutMs: number): void {
+  // A cell that was cut off (time limit) or never ran (out of compute) leaves no trace once its batch is gone. Whoever
+  // reads the notebook later, in the editor or through the API, needs to see why, so the reason is stored as its error.
+  private markError(item: ExecutionQueueItem, ename: string, message: string): void {
     const block = this.blocks.get(item.getBlockId());
     if (!block) {
+      item.setCompleted('error');
       return;
     }
 
-    const message = `Stopped after running for ${Math.round(timeoutMs / 1000)} seconds, the time limit for a cell in an unattended run`;
     const now = new Date().toISOString();
-    const error: Output = { type: 'error', ename: 'TimeoutError', evalue: message, traceback: [] };
+    const error: Output = { type: 'error', ename, evalue: message, traceback: [] };
 
     this.ydoc.transact(() => {
       if (isPythonBlock(block)) {

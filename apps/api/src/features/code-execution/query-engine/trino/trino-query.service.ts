@@ -43,7 +43,7 @@ export class TrinoQueryService {
 
     const databaseUrl = this.buildConnectionUrl();
     const queryCode = this.buildQueryCode(queryId, rendered, resultOptions, databaseUrl);
-    const loadCode = this.buildLoadDataframeCode(queryId, dataframeName);
+    const loadCode = this.queryRunner.buildLoadDataframeCode(queryId, dataframeName);
     const flagFilePath = `/home/sandwormuser/.sandworm/query-${queryId}.flag`;
 
     return this.queryRunner.runQuery(
@@ -181,16 +181,4 @@ _sandworm_make_trino_query()
     };
   }
 
-  buildLoadDataframeCode(queryId: string, dataframeName: string): string {
-    return `
-import pandas as pd, time
-
-for _ in range(3):
-    try:
-        ${dataframeName} = pd.read_parquet("/home/sandwormuser/.sandworm/query-${queryId}.parquet.gzip")
-        break
-    except:
-        time.sleep(1)
-`;
-  }
 }

@@ -1,0 +1,6 @@
+mutation ConfirmCryptoPayment($workspaceId: String!, $paymentId: String!, $purpose: PaymentPurpose!) {
+  confirmCryptoPayment(workspaceId: $workspaceId, paymentId: $paymentId, purpose: $purpose) {
+    allowanceUsd
+    spentUsd
+  }
+}

@@ -36,9 +36,11 @@ import { ApiModule } from './api.module';
 import { WebsocketModule } from './infrastructure/websocket/websocket.module';
 import openrouterConfig from './infrastructure/openrouter/config/openrouter.config';
 import trinoConfig from './infrastructure/datasource/dune/config/trino.config';
+import cdpConfig from './infrastructure/datasource/coinbase/config/cdp.config';
 import etherscanConfig from './infrastructure/datasource/etherscan/config/etherscan.config';
 import mcpOauthConfig from './features/mcp-oauth/config/mcp-oauth.config';
 import oauthConfig from './features/oauth/config/oauth.config';
+import computeConfig from './features/compute/config/compute.config';
 
 const configModule = ConfigModule.forRoot({
   isGlobal: true,
@@ -53,9 +55,11 @@ const configModule = ConfigModule.forRoot({
     mailConfig,
     openrouterConfig,
     trinoConfig,
+    cdpConfig,
     etherscanConfig,
     mcpOauthConfig,
     oauthConfig,
+    computeConfig,
   ],
   envFilePath: ['.env'],
 });

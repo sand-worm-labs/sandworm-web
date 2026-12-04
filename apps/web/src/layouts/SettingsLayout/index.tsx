@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PiUserCircle, PiCaretLeft, PiCreditCard } from "react-icons/pi";
+import {
+  PiUserCircle,
+  PiCaretLeft,
+  PiCreditCard,
+  PiCoins,
+} from "react-icons/pi";
 import { Button } from "@sandworm/ui/components/button";
 
 import { User } from "@/components/Assets/User";
@@ -46,6 +51,11 @@ export default function SettingsLayout({
       name: "Plan",
       href: `/workspace/${workspaceId}/settings/plan`,
       icon: <PiCreditCard size={18} />,
+    },
+    {
+      name: "Credits",
+      href: `/workspace/${workspaceId}/settings/credits`,
+      icon: <PiCoins size={18} />,
     },
   ];
 

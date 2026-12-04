@@ -16,6 +16,7 @@ import { DropdownInputBlockExecutorService } from '@/features/block-executor/ser
 import { PivotTableBlockExecutorService } from '@/features/block-executor/services/executors/pivot-table-block-executor.service';
 import { PowerToolboxBlockExecutorService } from '@/features/block-executor/services/executors/power-toolbox-block-executor.service';
 import { DocExecutor } from './doc-executor';
+import { ComputeService } from '@/features/compute/compute.service';
 
 @Injectable()
 export class DocumentExecutorService {
@@ -29,6 +30,7 @@ export class DocumentExecutorService {
     private readonly pivotTable: PivotTableBlockExecutorService,
     private readonly powerToolbox: PowerToolboxBlockExecutorService,
     private readonly lock: LockService,
+    private readonly compute: ComputeService,
     @InjectRepository(DocumentEntity)
     private readonly documents: Repository<DocumentEntity>,
     config: ConfigService<AllConfigType>,
@@ -66,6 +68,7 @@ export class DocumentExecutorService {
         pivotTable: this.pivotTable,
         powerToolbox: this.powerToolbox,
         lock: this.lock,
+        compute: this.compute,
         runsInBrowser: () => this.isBrowserNotebook(documentId),
       },
       this.slots,

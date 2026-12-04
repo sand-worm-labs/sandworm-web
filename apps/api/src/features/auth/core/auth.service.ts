@@ -42,8 +42,9 @@ export class AuthService {
     private referralUseRepository: Repository<ReferralCodeUseEntity>,
   ) { }
 
-  // Sign-up is invite-only: spend one use of the code, atomically, or refuse.
-  private async consumeReferralCode(code?: string): Promise<string> {
+  // Sign-up is open. A referral code still counts when it is valid: spend one use of it, atomically, so the referral is
+  // recorded; a missing or spent code just records none.
+  private async consumeReferralCode(code?: string): Promise<string | null> {
     const res = code
       ? await this.referralRepository
           .createQueryBuilder()
@@ -52,10 +53,7 @@ export class AuthService {
           .where('code = :code AND uses < max_uses AND (expires_at IS NULL OR expires_at > now())', { code: code.trim() })
           .execute()
       : null;
-    if (!res?.affected) {
-      throw new ForbiddenException({ errors: { referralCode: 'invalidReferralCode' } });
-    }
-    return code!.trim();
+    return res?.affected ? code!.trim() : null;
   }
 
   private async releaseReferralCode(code: string): Promise<void> {
@@ -69,20 +67,21 @@ export class AuthService {
     const code = await this.consumeReferralCode(referralCode);
     try {
       const user = await create();
-      await this.referralUseRepository.insert({ code, userId: user.id });
+      if (code) await this.referralUseRepository.insert({ code, userId: user.id });
       return user;
     } catch (err) {
-      await this.releaseReferralCode(code);
+      if (code) await this.releaseReferralCode(code);
       throw err;
     }
   }
 
-   async issueTokenPair(userId: string): Promise<TokenPair> {
+   async issueTokenPair(userId: string, app?: string): Promise<TokenPair> {
     const authConfig = this.configService.getOrThrow('auth', { infer: true });
     // `ver` ties the tokens to the user's tokenVersion: bumping it (password
     // reset, email change) revokes every token issued before.
     const user = await this.usersService.findById(userId);
-    const claims = { sub: userId, ver: user?.tokenVersion ?? 0 };
+    // `app` records which of our apps the tokens are for, and stays with them through refreshes
+    const claims = { sub: userId, ver: user?.tokenVersion ?? 0, ...(app ? { app } : {}) };
 
     const accessExpiresIn= authConfig.expires || "15m";
     const refreshExpiresIn = authConfig.refreshExpires || "7d";  
@@ -211,9 +210,7 @@ export class AuthService {
           socialId: socialData.id,
           provider: authProvider,
         });
-      // Dynamic (a wallet or email) opens an account without an invite; the other ways in stay invite-only
-      const created =
-        authProvider === AuthProvidersEnum.dynamic ? await create() : await this.createGated(referralCode, create);
+      const created = await this.createGated(referralCode, create);
       user = created;
 
       user = await this.usersService.findById(user.id);
@@ -526,13 +523,15 @@ export class AuthService {
 
     let userId: string;
     let ver: number;
+    let app: string | undefined;
     try {
-      const payload = await this.jwtService.verifyAsync<{ sub: string; ver?: number }>(
+      const payload = await this.jwtService.verifyAsync<{ sub: string; ver?: number; app?: string }>(
         rawRefreshToken,
         { secret: authConfig.refreshSecret },
       );
       userId = payload.sub;
       ver = payload.ver ?? 0;
+      app = payload.app;
     } catch {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
@@ -542,7 +541,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
 
-    return this.issueTokenPair(userId);
+    return this.issueTokenPair(userId, app);
   }
 
   async softDelete(user: UserResponse): Promise<void> {
@@ -580,7 +579,7 @@ export class AuthService {
     if ((user.tokenVersion ?? 0) !== (payload.ver ?? 0)) return null;
 
     const roles = await this.usersService.getUserWorkspaceRoles(user.id);
-    return { id: user.id, hash: token, user,roles };
+    return { id: user.id, hash: token, user, roles, app: payload.app };
   }
 
 }

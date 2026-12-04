@@ -973,7 +973,8 @@ function SQLBlock(props: Props) {
       data-block-id={blockId}
     >
       <UpgradePlanModal
-        visible={gate.message !== null}
+        visible={gate.visible}
+        outOfCredits={gate.outOfCredits}
         onHide={gate.onHide}
         message={gate.message ?? ""}
         workspaceId={props.document.workspaceId}

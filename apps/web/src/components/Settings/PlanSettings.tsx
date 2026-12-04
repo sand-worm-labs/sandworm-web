@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -18,8 +18,8 @@ import { CloseIconButton } from "@/components/CloseIconButton";
 import { tintPillDarkClassName } from "@/styles/interactive";
 import {
   GetUserWorkspacesDocument,
+  PaymentPurpose,
   useSimulateWorkspaceUpgradeMutation,
-  useStartWorkspaceTrialMutation,
   WorkspacePlan,
 } from "@/generated/graphql";
 
@@ -28,6 +28,7 @@ import {
   useWorkspaces,
 } from "../Editor/hooks/useWorkspaces";
 
+import { useBasePay } from "./useBasePay";
 import PlanFaq from "./PlanFaq";
 
 // =====================================
@@ -37,16 +38,17 @@ const DISCORD_URL =
   socialLinks.find(link => link.name === "Discord")?.href ??
   "https://discord.gg/pftQtpcjK2";
 
-// No payment provider is wired up yet, so outside production the Pro CTA opens
-// a simulated checkout that upgrades the workspace for real (API enforces it).
+// Until Base Pay is set up on the API, outside production the upgrade opens a
+// simulated checkout that upgrades the workspace for real (API enforces it).
 const SIMULATED_CHECKOUT = process.env.NODE_ENV !== "production";
 
 // =====================================
 // ⬢ Types
 // =====================================
 type BillingCycle = "monthly" | "annual";
-type PlanTier = "TRIAL" | "PRO" | "ENTERPRISE";
-type CtaKind = "start" | "wallet" | "discord";
+// Individual and Team are both the Pro plan, for a personal or a team workspace
+type PlanTier = "INDIVIDUAL" | "TEAM" | "ENTERPRISE";
+type CtaKind = "wallet" | "discord";
 
 interface PlanOption {
   id: PlanTier;
@@ -64,56 +66,49 @@ interface PlanOption {
 
 // =====================================
 // ⬢ Data
-// Mirrors the WorkspacePlan enum (TRIAL, PRO, ENTERPRISE). FREE is what new
-// workspaces start on and isn't offered as a plan — Sandworm is in beta, so
-// the entry tier is a Trial the owner starts from here, which is what
-// unlocks the paid features (Dune, Sandworm Cloud).
+// Individual and Team are prepaid in USDC on Base, and each month's price comes
+// back as credits for runs and AI. Prices are set on the API; these are shown
+// until they load. Enterprise is arranged on Discord.
 // =====================================
-const plans: PlanOption[] = [
+type Prices = { individualMonthUsd: number; teamMonthUsd: number };
+
+const plansFor = ({
+  individualMonthUsd,
+  teamMonthUsd,
+}: Prices): PlanOption[] => [
   {
-    id: "TRIAL",
-    name: "Trial",
-    tagline: "Full access while Sandworm is in public beta.",
-    monthlyPrice: 0,
-    annualPrice: 0,
-    priceSuffix: "during beta",
-    badge: "Beta access",
+    id: "INDIVIDUAL",
+    name: "Individual",
+    tagline: "For your personal workspace.",
+    monthlyPrice: individualMonthUsd,
+    annualPrice: individualMonthUsd,
+    priceSuffix: "/ month",
     features: [
-      "1 workspace, up to 3 members",
-      "Up to 5 notebooks",
-      "250 MB file & image storage",
-      "50 AI credits / month via OpenRouter",
-      "Manual notebook runs only",
-      "Core chains: Base & Ethereum",
-      "Sandworm Cloud data, no Dune",
-      "Public gist sharing & forking",
-      "Community support on Discord",
+      `$${individualMonthUsd} of credits a month for runs and AI`,
+      "Dune data access",
+      "Scheduled notebook runs (hourly to monthly)",
+      "All supported chains",
+      "CSV, PDF & custom data uploads",
     ],
-    cta: "Start free trial",
-    ctaKind: "start",
+    cta: "Get Individual",
+    ctaKind: "wallet",
   },
   {
-    id: "PRO",
-    name: "Pro",
-    tagline: "For teams shipping dashboards and queries daily.",
-    monthlyPrice: 29,
-    annualPrice: 24,
-    priceSuffix: "/ seat / month",
+    id: "TEAM",
+    name: "Team",
+    tagline: "For a team sharing notebooks and dashboards.",
+    monthlyPrice: teamMonthUsd,
+    annualPrice: teamMonthUsd,
+    priceSuffix: "/ month",
     badge: "Most popular",
     highlight: true,
     features: [
-      "Everything in Trial, plus:",
-      "Unlimited notebooks",
-      "Unlimited team workspaces",
-      "10 GB file & image storage",
-      "Scheduled notebook runs (hourly to monthly)",
-      "All supported chains",
-      "Dune data access",
-      "CSV, PDF & custom data uploads",
-      "500 AI credits / month via OpenRouter",
+      `$${teamMonthUsd} of credits a month, shared by the team`,
+      "Everything in Individual",
+      "Unlimited members",
       "Priority support",
     ],
-    cta: "Upgrade to Pro",
+    cta: "Get Team",
     ctaKind: "wallet",
   },
   {
@@ -124,15 +119,13 @@ const plans: PlanOption[] = [
     annualPrice: null,
     priceSuffix: "",
     features: [
-      "Everything in Pro, plus:",
-      "Custom storage limits",
-      "Custom cron scheduling & SLA",
+      "Everything in Team, plus:",
+      "Unlimited credits",
       "SSO / SAML",
       "Dedicated infrastructure",
-      "Dedicated success manager",
-      "Custom AI credit limits",
+      "Support straight from us on Discord",
     ],
-    cta: "Contact sales",
+    cta: "Talk to us on Discord",
     ctaKind: "discord",
   },
 ];
@@ -167,16 +160,6 @@ function BillingToggle({
           )}
         >
           {option.label}
-          {option.id === "annual" && (
-            <span
-              className={cn(
-                "ml-1.5 text-xs",
-                cycle === "annual" ? "text-primary-200" : "text-primary"
-              )}
-            >
-              Save 20%
-            </span>
-          )}
         </button>
       ))}
     </div>
@@ -185,18 +168,43 @@ function BillingToggle({
 
 // =====================================
 // ⬢ Wallet Payment Modal
-// Pay-with-wallet isn't wired up yet — this keeps the CTA honest
-// instead of linking somewhere dead.
+// Pays for Pro in USDC on Base (Base Pay), prepaid for a month or a year.
+// Until payments are set up on the API, it points to Discord instead.
 // =====================================
 function WalletPaymentModal({
   isOpen,
   onClose,
   planName,
+  team,
+  cycle,
+  workspaceId,
 }: {
   isOpen: boolean;
   onClose: () => void;
   planName: string;
+  team: boolean;
+  cycle: BillingCycle;
+  workspaceId?: string;
 }) {
+  const { info, paying, payNow } = useBasePay(workspaceId);
+  const yearly = cycle === "annual";
+  const [price, purpose] = team
+    ? yearly
+      ? [info?.teamYearUsd, PaymentPurpose.TeamYear]
+      : [info?.teamMonthUsd, PaymentPurpose.TeamMonth]
+    : yearly
+      ? [info?.individualYearUsd, PaymentPurpose.IndividualYear]
+      : [info?.individualMonthUsd, PaymentPurpose.IndividualMonth];
+
+  const handlePay = async () => {
+    if (price == null) return;
+    const ok = await payNow(purpose, price);
+    if (ok) {
+      toast.success(`Paid — this workspace is on ${planName}`);
+      onClose();
+    }
+  };
+
   return (
     <Transition show={isOpen} as={Fragment}>
       <Dialog
@@ -233,34 +241,39 @@ function WalletPaymentModal({
               <CloseIconButton size="sm" onClick={onClose} />
             </div>
 
-            <span className="font-medium bg-primary-tint-75 dark:bg-primary-910 px-3 py-0.5 rounded-md text-primary inline-block text-xs mb-4">
-              Coming soon
-            </span>
-
-            <p className="text-sm text-ink-400 dark:text-ink-400 mb-5">
-              Pay-with-wallet is on the way, so you can upgrade straight from a
-              connected wallet. Until it ships, message us on Discord and
-              we&apos;ll get your workspace upgraded manually.
-            </p>
-
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                disabled
-                className="w-full py-2.5 rounded-xl bg-base-300 dark:bg-base-500 text-ink-400 text-sm font-medium cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                <Wallet className="w-4 h-4" />
-                Connect wallet
-              </button>
-              <a
-                href={DISCORD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full text-center py-2.5 rounded-xl border border-border dark:border-border-tertiary text-ink-100 dark:text-white text-sm font-medium hover:bg-inputBg dark:hover:bg-base-500 transition-colors"
-              >
-                Message us on Discord
-              </a>
-            </div>
+            {info?.enabled && price != null ? (
+              <>
+                <p className="text-sm text-ink-400 dark:text-ink-400 mb-5">
+                  Pay ${price} in USDC on Base for{" "}
+                  {yearly ? "a year" : "a month"} of {planName}. It does not
+                  renew by itself: pay again before it ends to keep it.
+                </p>
+                <button
+                  type="button"
+                  disabled={paying}
+                  onClick={handlePay}
+                  className="w-full py-2.5 rounded-xl bg-primary text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  <Wallet className="w-4 h-4" />
+                  {paying ? "Confirming payment…" : `Pay $${price} with Base`}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-ink-400 dark:text-ink-400 mb-5">
+                  Paying in crypto is not open yet. Message us on Discord and
+                  we&apos;ll get your workspace upgraded.
+                </p>
+                <a
+                  href={DISCORD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full text-center py-2.5 rounded-xl border border-border dark:border-border-tertiary text-ink-100 dark:text-white text-sm font-medium hover:bg-inputBg dark:hover:bg-base-500 transition-colors"
+                >
+                  Message us on Discord
+                </a>
+              </>
+            )}
           </DialogPanel>
         </TransitionChild>
       </Dialog>
@@ -395,39 +408,23 @@ function SimulatedCheckoutModal({
 
 // =====================================
 // ⬢ Card CTA
-// Routes each plan's action to what it actually does: start the trial, open
-// the checkout modal, or reach out on Discord.
+// Opens the checkout, or Discord for Enterprise. Individual is for a personal
+// workspace and Team for a shared one, so the other card says so instead.
 // =====================================
-type TrialCta = {
-  // "available": a free workspace can start it. "included": the workspace is
-  // already on a plan that covers it. "pending": plan not loaded yet.
-  state: "available" | "included" | "pending";
-  loading: boolean;
-  onStart: () => void;
-};
-
 function CardCta({
   plan,
   onWalletUpgrade,
-  trial,
+  fits,
 }: {
   plan: PlanOption;
   onWalletUpgrade: () => void;
-  trial: TrialCta;
+  fits: boolean;
 }) {
   const className = cn(
     "w-full text-center rounded-3xl px-4 py-3 text-sm font-medium mb-6 transition-opacity hover:opacity-85 border border-transparent",
     plan.highlight ? "bg-white text-primary" : "bg-base-400 text-white",
     tintPillDarkClassName
   );
-
-  if (plan.ctaKind === "wallet") {
-    return (
-      <button type="button" onClick={onWalletUpgrade} className={className}>
-        {plan.cta}
-      </button>
-    );
-  }
 
   if (plan.ctaKind === "discord") {
     return (
@@ -442,25 +439,17 @@ function CardCta({
     );
   }
 
-  if (trial.state === "included") {
+  if (!fits) {
     return (
       <span className="w-full text-center rounded-3xl px-4 py-3 text-sm font-medium mb-6 cursor-default bg-base-300 dark:bg-base-200 text-ink-400">
-        Included in your plan
+        For {plan.id === "INDIVIDUAL" ? "personal" : "team"} workspaces
       </span>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={trial.onStart}
-      disabled={trial.state === "pending" || trial.loading}
-      className={cn(
-        className,
-        "disabled:opacity-50 disabled:cursor-not-allowed"
-      )}
-    >
-      {trial.loading ? "Starting..." : plan.cta}
+    <button type="button" onClick={onWalletUpgrade} className={className}>
+      {plan.cta}
     </button>
   );
 }
@@ -473,13 +462,13 @@ function PricingCard({
   cycle,
   isCurrent,
   onWalletUpgrade,
-  trial,
+  fits,
 }: {
   plan: PlanOption;
   cycle: BillingCycle;
   isCurrent: boolean;
   onWalletUpgrade: () => void;
-  trial: TrialCta;
+  fits: boolean;
 }) {
   const isCustom = plan.monthlyPrice === null;
   const price = cycle === "monthly" ? plan.monthlyPrice : plan.annualPrice;
@@ -569,7 +558,7 @@ function PricingCard({
           Current plan
         </span>
       ) : (
-        <CardCta plan={plan} onWalletUpgrade={onWalletUpgrade} trial={trial} />
+        <CardCta plan={plan} onWalletUpgrade={onWalletUpgrade} fits={fits} />
       )}
 
       <ul className="flex flex-col gap-2.5 mt-auto">
@@ -611,37 +600,16 @@ export default function PlanSettings() {
   // currently selected one.
   const workspaceId = params?.workspace ?? workspaceInfo?.id;
 
-  const currentPlan = useMemo(() => {
-    const workspace = allWorkspaces?.find(w => w.id === workspaceId);
-    return workspace?.plan?.toUpperCase();
-  }, [allWorkspaces, workspaceId]);
-
-  const [startTrial, { loading: startingTrial }] =
-    useStartWorkspaceTrialMutation({
-      refetchQueries: [GetUserWorkspacesDocument],
-      awaitRefetchQueries: true,
-    });
-
-  const handleStartTrial = async () => {
-    if (!workspaceId) return;
-    try {
-      await startTrial({ variables: { workspaceId } });
-      toast.success("Your free trial has started");
-    } catch (err: any) {
-      toast.error(err?.message || "Couldn't start the trial");
-    }
-  };
-
-  const trial: TrialCta = {
-    state:
-      currentPlan === undefined
-        ? "pending"
-        : currentPlan === "FREE"
-          ? "available"
-          : "included",
-    loading: startingTrial,
-    onStart: handleStartTrial,
-  };
+  const workspace = allWorkspaces?.find(w => w.id === workspaceId);
+  const currentPlan = workspace?.plan?.toUpperCase();
+  const isPersonal = workspace?.isPersonal ?? false;
+  const { info } = useBasePay(workspaceId);
+  const plans = plansFor({
+    individualMonthUsd: info?.individualMonthUsd ?? 50,
+    teamMonthUsd: info?.teamMonthUsd ?? 300,
+  });
+  const fitsWorkspace = (plan: PlanOption) =>
+    plan.id === "ENTERPRISE" || (plan.id === "INDIVIDUAL") === isPersonal;
 
   return (
     <div className="w-full h-full font-body">
@@ -653,8 +621,8 @@ export default function PlanSettings() {
               Plan &amp; Billing
             </h3>
             <p className="text-ink-400 dark:text-ink-400 text-sm xl:text-base">
-              Sandworm is in public beta — start on a trial and upgrade whenever
-              your team is ready to scale.
+              Prepaid in USDC on Base. Each month&apos;s price comes back as
+              credits for runs and AI.
             </p>
           </div>
           <BillingToggle cycle={cycle} onChange={setCycle} />
@@ -667,9 +635,13 @@ export default function PlanSettings() {
               key={plan.id}
               plan={plan}
               cycle={cycle}
-              isCurrent={currentPlan === plan.id}
+              isCurrent={
+                plan.id === "ENTERPRISE"
+                  ? currentPlan === "ENTERPRISE"
+                  : currentPlan === "PRO" && fitsWorkspace(plan)
+              }
               onWalletUpgrade={() => setWalletModalPlan(plan)}
-              trial={trial}
+              fits={fitsWorkspace(plan)}
             />
           ))}
         </div>
@@ -677,7 +649,7 @@ export default function PlanSettings() {
         <PlanFaq />
       </div>
 
-      {SIMULATED_CHECKOUT ? (
+      {SIMULATED_CHECKOUT && !info?.enabled ? (
         <SimulatedCheckoutModal
           isOpen={!!walletModalPlan}
           onClose={() => setWalletModalPlan(null)}
@@ -694,7 +666,10 @@ export default function PlanSettings() {
         <WalletPaymentModal
           isOpen={!!walletModalPlan}
           onClose={() => setWalletModalPlan(null)}
-          planName={walletModalPlan?.name ?? "Pro"}
+          planName={walletModalPlan?.name ?? "Individual"}
+          team={walletModalPlan?.id === "TEAM"}
+          cycle={cycle}
+          workspaceId={workspaceId}
         />
       )}
     </div>

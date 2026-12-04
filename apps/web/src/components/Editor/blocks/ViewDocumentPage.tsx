@@ -11,6 +11,7 @@ import type { APIDataSource } from "@/types";
 import { ThemeTogggle } from "@/components/Theme/ThemeToggle";
 import { EmptyState } from "@/components/EmptyState";
 import { tintPillDarkClassName } from "@/styles/interactive";
+import { getWorkspaceRole } from "@/utils/workspaceRole";
 
 import type { SessionUser } from "../hooks/useAuth";
 import Layout from "../../Visualization/Layout";
@@ -27,7 +28,6 @@ import DashboardNotebookGroupButton from "./DashboarNotebookGroupButton";
 import { TopBarLead } from "./TopBarLead";
 import NotebookTypeMenu from "./NotebookTypeMenu";
 import UpgradePlanModal from "./UpgradePlanModal";
-import { getWorkspaceRole } from "@/utils/workspaceRole";
 
 function Placeholder() {
   return (
@@ -96,8 +96,7 @@ export default function ViewDocumentPage(props: Props) {
   }, [isLive, executionQueue]);
   const isRunning = isLive ? liveRunning : running;
 
-  const role =
-    getWorkspaceRole(props.user.role, props.workspaceId) ?? "viewer";
+  const role = getWorkspaceRole(props.user.role, props.workspaceId) ?? "viewer";
 
   // A failed first load takes over the page; a failed run only needs saying.
   const loaded = !isSyncing;
@@ -260,7 +259,8 @@ export default function ViewDocumentPage(props: Props) {
       isViewer
     >
       <UpgradePlanModal
-        visible={gate.message !== null}
+        visible={gate.visible}
+        outOfCredits={gate.outOfCredits}
         onHide={gate.onHide}
         message={gate.message ?? ""}
         workspaceId={props.workspaceId}

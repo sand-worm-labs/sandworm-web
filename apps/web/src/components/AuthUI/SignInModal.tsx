@@ -17,7 +17,7 @@ import { useModalStore } from "@/store/auth";
 
 import { PartnersSection } from "../Partners";
 
-import { ReferralCodeInput } from "./ReferralCodeInput";
+import { ReferralCapture } from "./ReferralCapture";
 import { SocialLogin } from "./SocialLogin";
 
 // =====================================
@@ -72,7 +72,7 @@ export const SignInModal = () => {
 
                     <SocialLogin />
 
-                    <ReferralCodeInput />
+                    <ReferralCapture />
 
                     <p className="text-center text-ink-500 dark:text-ink-400 font-body text-sm mb-4">
                       Have an account?

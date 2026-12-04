@@ -1,6 +1,7 @@
 jest.mock('../duckdb/duckdb-query.service', () => ({ DuckDBQueryService: jest.fn() }));
 jest.mock('../trino/trino-query.service', () => ({ TrinoQueryService: jest.fn() }));
 jest.mock('../postgres/postgres-query.service', () => ({ PostgresQueryService: jest.fn() }));
+jest.mock('../cdp/cdp-query.service', () => ({ CdpQueryService: jest.fn() }));
 
 import { QueryExecutionService } from '../query-execution.service';
 
@@ -11,23 +12,24 @@ function makeService(paid: boolean, duneAllowed = paid) {
   const duckdb = engine();
   const trino = engine();
   const postgres = engine();
-  const service = new QueryExecutionService(duckdb as any, trino as any, postgres as any, { isPaid: async () => paid, canUseDune: async () => duneAllowed } as any);
-  const run = (datasource: 'duckdb' | 'trino' | 'postgres') =>
+  const cdp = engine();
+  const service = new QueryExecutionService(duckdb as any, trino as any, postgres as any, cdp as any, { isPaid: async () => paid, canUseDune: async () => duneAllowed } as any);
+  const run = (datasource: 'duckdb' | 'trino' | 'postgres' | 'cdp') =>
     service.makeSQLQuery('w1', 's1', 'q1', 'df', datasource, 'select 1', { pageSize: 50, dashboardPageSize: 0 }, () => {}, null);
-  return { run, duckdb, trino, postgres };
+  return { run, duckdb, trino, postgres, cdp };
 }
 
 describe('QueryExecutionService', () => {
-  it('fails Dune and Sandworm Cloud queries on the free plan without running them', async () => {
+  it('fails only Dune queries on the free plan, and runs Sandworm Cloud', async () => {
     const { run, trino, postgres } = makeService(false);
 
-    for (const [datasource, message] of [['trino', 'Dune needs the Pro plan'], ['postgres', 'Sandworm Cloud needs a paid plan']] as const) {
-      const [result] = await run(datasource);
-      expect(await result).toMatchObject({ type: 'python-error', ename: 'PaidPlanRequired' });
-      expect((await result as any).evalue).toContain(message);
-    }
+    const [dune] = await run('trino');
+    expect(await dune).toMatchObject({ type: 'python-error', ename: 'PaidPlanRequired' });
+    expect((await dune as any).evalue).toContain('Dune needs the Pro plan');
     expect(trino.execute).not.toHaveBeenCalled();
-    expect(postgres.execute).not.toHaveBeenCalled();
+
+    await run('postgres');
+    expect(postgres.execute).toHaveBeenCalled();
   });
 
   it('blocks Dune but runs Sandworm Cloud on the trial plan', async () => {

@@ -1,5 +1,5 @@
-// Sign-up is invite-only. The code is kept for the tab's session so it
-// survives the OAuth popup and the multi-step email form.
+// A referral code from a /signup?ref=CODE link, kept for the tab's session so
+// it survives the OAuth popup and the multi-step email form.
 const KEY = "referralCode";
 
 export const getReferralCode = (): string | undefined => {

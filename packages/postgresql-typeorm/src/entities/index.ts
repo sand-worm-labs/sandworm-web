@@ -30,5 +30,7 @@ export * from "./tool.entity";
 export * from "./tool-category.entity";
 export * from './audit-log.entity';
 export * from './referral-code.entity';
+export * from './compute-usage.entity';
 export * from './showcase-lead.entity';
 export * from './showcase-taxonomy.entity';
+export * from './payment.entity';

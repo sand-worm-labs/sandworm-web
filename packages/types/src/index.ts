@@ -213,6 +213,7 @@ const DATA_SOURCES = {
   duckdb: { id: 'duckdb', type: 'duckdb', name: 'DuckDB' },
   dune: { id: 'dune-datasource', type: 'dune', name: 'Dune' },
   sandwormCloud: { id: 'sandwormcloud-datasource', type: 'sandwormcloud', name: 'Sandworm Cloud' },
+  coinbase: { id: 'coinbase-datasource', type: 'coinbase', name: 'Coinbase' },
 } as const;
 
 // Plain objects (not z.enum) so callers get clean dot access
@@ -222,6 +223,7 @@ export const DataSourceId = {
   duckdb: DATA_SOURCES.duckdb.id,
   dune: DATA_SOURCES.dune.id,
   sandwormCloud: DATA_SOURCES.sandwormCloud.id,
+  coinbase: DATA_SOURCES.coinbase.id,
 } as const;
 export type DataSourceId = (typeof DataSourceId)[keyof typeof DataSourceId];
 
@@ -235,31 +237,37 @@ export const DATA_SOURCE_ID_BY_NAME: Partial<Record<string, DataSourceId>> = {
   dune: DataSourceId.dune,
   duckdb: DataSourceId.duckdb,
   sandworm_cloud: DataSourceId.sandwormCloud,
+  coinbase: DataSourceId.coinbase,
 };
 
 // Which real query engine executes a SQL block for a given dataSourceId:
 // "dune-datasource" runs on Trino, "sandwormcloud-datasource" on Postgres,
-// and duckdb on the local DuckDB session.
-export const DATA_SOURCE_QUERY_ENGINE: Record<DataSourceId, 'trino' | 'duckdb' | 'postgres'> = {
+// "coinbase-datasource" on the CDP SQL API (ClickHouse, Base), and duckdb on
+// the local DuckDB session.
+export const DATA_SOURCE_QUERY_ENGINE: Record<DataSourceId, 'trino' | 'duckdb' | 'postgres' | 'cdp'> = {
   [DataSourceId.dune]: 'trino',
   [DataSourceId.duckdb]: 'duckdb',
   [DataSourceId.sandwormCloud]: 'postgres',
+  [DataSourceId.coinbase]: 'cdp',
 };
 
 // The dialect name shown to the AI when describing a query back to it (e.g.
 // SqlAiExecutorService's edit/fix prompts) — same split as
 // DATA_SOURCE_QUERY_ENGINE, just in the vocabulary an LLM prompt uses
-// ("sql" for Trino and Postgres, not the engine name).
-export const DATA_SOURCE_DIALECT: Record<DataSourceId, 'sql' | 'duckdb'> = {
+// ("sql" for Trino and Postgres, not the engine name; the CDP SQL API is
+// ClickHouse, so it is named).
+export const DATA_SOURCE_DIALECT: Record<DataSourceId, 'sql' | 'duckdb' | 'clickhouse'> = {
   [DataSourceId.dune]: 'sql',
   [DataSourceId.duckdb]: 'duckdb',
   [DataSourceId.sandwormCloud]: 'sql',
+  [DataSourceId.coinbase]: 'clickhouse',
 };
 
 export const DataSourceType = {
   duckdb: DATA_SOURCES.duckdb.type,
   dune: DATA_SOURCES.dune.type,
   sandwormCloud: DATA_SOURCES.sandwormCloud.type,
+  coinbase: DATA_SOURCES.coinbase.type,
 } as const;
 export type DataSourceType = (typeof DataSourceType)[keyof typeof DataSourceType];
 
@@ -267,6 +275,7 @@ export const DataSourceName = {
   duckdb: DATA_SOURCES.duckdb.name,
   dune: DATA_SOURCES.dune.name,
   sandwormCloud: DATA_SOURCES.sandwormCloud.name,
+  coinbase: DATA_SOURCES.coinbase.name,
 } as const;
 export type DataSourceName = (typeof DataSourceName)[keyof typeof DataSourceName];
 
