@@ -1,9 +1,13 @@
+import { PythonQueryRunnerService } from '../../python/python-query-runner.service';
 import { ForbiddenException } from '@nestjs/common';
 import { PostgresQueryService } from '../postgres-query.service';
 
 function makeService(env: Record<string, string> = { SANDWORM_CLOUD_DB_HOST: 'db.example.com', SANDWORM_CLOUD_DB_PASSWORD: 'p@ss/word' }) {
   const pythonExecutor = { renderJinja: jest.fn(async (_c: unknown, sql: string) => sql) } as any;
-  const queryRunner = { runQuery: jest.fn(async () => [Promise.resolve({ type: 'success' }), async () => { }]) } as any;
+  const queryRunner = {
+    runQuery: jest.fn(async () => [Promise.resolve({ type: 'success' }), async () => { }]),
+    buildLoadDataframeCode: PythonQueryRunnerService.prototype.buildLoadDataframeCode,
+  } as any;
   const configService = { get: (k: string) => env[k] } as any;
   return { service: new PostgresQueryService(pythonExecutor, queryRunner, configService), pythonExecutor, queryRunner };
 }

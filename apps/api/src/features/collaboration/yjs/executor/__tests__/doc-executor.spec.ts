@@ -4,6 +4,7 @@ jest.mock('@/features/block-executor/services/executors/visualization-block-exec
   VisualizationBlockExecutorService: jest.fn(),
 }));
 
+jest.mock('@/infrastructure/openrouter/openrouter.service', () => ({ OpenRouterService: class {} }));
 import * as Y from 'yjs';
 import {
   BlockType,

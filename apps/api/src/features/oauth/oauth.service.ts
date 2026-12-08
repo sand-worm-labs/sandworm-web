@@ -157,7 +157,8 @@ export class OauthService {
         'code_verifier does not match code_challenge',
       );
 
-    const tokens = await this.authService.issueTokenPair(pending.userId);
+    // Only one of our own apps (one with a secret) is named in its tokens
+    const tokens = await this.authService.issueTokenPair(pending.userId, secretNumber !== undefined ? params.clientId : undefined);
     if (secretNumber !== undefined)
       this.logger.log(
         `App signed a person in: app=${params.clientId} user=${pending.userId} ip=${params.ip} secret=${secretNumber}`,

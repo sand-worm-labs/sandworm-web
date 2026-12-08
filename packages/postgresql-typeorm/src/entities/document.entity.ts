@@ -100,6 +100,10 @@ export class DocumentEntity extends AbstractEntity {
   @Column({ type: "text", array: true, default: () => "'{}'" })
   tags!: string[];
 
+  // "Dig deeper": the investigations a reader is offered next, written when the notebook is published
+  @Column({ name: "dig_deeper", type: "text", array: true, default: () => "'{}'" })
+  digDeeper!: string[];
+
   // Showcase metadata (NotebookShowcase in @sandworm/types). Null for every
   // notebook that is not part of the Showcase.
   @Column({ type: "jsonb", nullable: true })

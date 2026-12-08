@@ -1,3 +1,4 @@
+jest.mock('../dig-deeper.service', () => ({ DigDeeperService: class {} }));
 // YjsDocumentService transitively drags in the code-execution/visualization
 // stack and an ESM-only package (aggregate-error) — stub it via an explicit
 // factory so jest never loads the real module chain.
@@ -57,6 +58,7 @@ function makeService() {
   } as any;
 
   const eventEmitter = { emit: jest.fn() } as any;
+  const digDeeper = { write: jest.fn().mockResolvedValue(undefined) } as any;
 
   const service = new DocumentService(
     dataSource,
@@ -69,9 +71,11 @@ function makeService() {
     yjsDocumentService,
     workspaceMembershipService,
     eventEmitter,
+    digDeeper,
   );
 
   return {
+    digDeeper,
     service,
     eventEmitter,
     dataSource,
@@ -634,6 +638,28 @@ describe('DocumentService', () => {
   });
 
   describe('publishDocument', () => {
+    it('writes the dig deeper questions in the background, after publishing', async () => {
+      const { service, documentRepository, yjsDocumentRepository, digDeeper } = makeService();
+      documentRepository.findOne.mockResolvedValueOnce(makeDocumentEntity({ slug: 'my-doc' }));
+      yjsDocumentRepository.findOne.mockResolvedValue({ documentId: DOCUMENT_ID });
+
+      await service.publishDocument(DOCUMENT_ID, WORKSPACE_ID);
+
+      expect(digDeeper.write).toHaveBeenCalledWith(DOCUMENT_ID, WORKSPACE_ID);
+    });
+
+    it('keeps the dig deeper questions the publisher gave, and asks the model for none', async () => {
+      const { service, documentRepository, yjsDocumentRepository, digDeeper } = makeService();
+      const entity = makeDocumentEntity({ slug: 'my-doc' });
+      documentRepository.findOne.mockResolvedValueOnce(entity);
+      yjsDocumentRepository.findOne.mockResolvedValue({ documentId: DOCUMENT_ID });
+
+      await service.publishDocument(DOCUMENT_ID, WORKSPACE_ID, { digDeeper: [' Who did it? ', '', 'Where did it go?'] });
+
+      expect(entity.digDeeper).toEqual(['Who did it?', 'Where did it go?']);
+      expect(digDeeper.write).not.toHaveBeenCalled();
+    });
+
     it('throws when document is not found', async () => {
       const { service, documentRepository } = makeService();
       documentRepository.findOne.mockResolvedValue(null);

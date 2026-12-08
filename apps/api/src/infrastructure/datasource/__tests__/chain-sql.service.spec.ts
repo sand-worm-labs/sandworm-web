@@ -19,8 +19,8 @@ describe('ChainSqlService', () => {
     expect(await service(false, false).status('w1')).toEqual({ available: false, paidPlanRequired: false, sources: { dune: false, sandworm_cloud: false } });
   });
 
-  it('is unavailable to a workspace on the free plan, whatever is up', async () => {
-    expect(await service(true, true, false).status('w1')).toEqual({ available: false, paidPlanRequired: true, sources: { dune: false, sandworm_cloud: false } });
+  it('leaves a workspace on the free plan with Sandworm Cloud only', async () => {
+    expect(await service(true, true, false, false).status('w1')).toEqual({ available: true, paidPlanRequired: false, sources: { dune: false, sandworm_cloud: true } });
   });
 
   it('leaves a trial workspace with Sandworm Cloud only, even if Dune is up', async () => {

@@ -66,12 +66,6 @@ interface WorkspaceSettingsModalProps {
 // =====================================
 // ⬢ Utils
 // =====================================
-function formatCredit(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
-  return value.toFixed(2);
-}
-
 function resolveDeleteError(
   error: string | null | undefined
 ): string | undefined {
@@ -267,51 +261,13 @@ function SettingsRow({
 }
 
 // =====================================
-// ⬢ Credit Arc
-// =====================================
-function CreditArc({ pct }: { pct: number }) {
-  const r = 14;
-  const cx = 18;
-  const cy = 18;
-  const circumference = 2 * Math.PI * r;
-  const dash = circumference * Math.min(pct, 1);
-
-  return (
-    <svg width="36" height="36" className="-rotate-90">
-      <circle
-        cx={cx}
-        cy={cy}
-        r={r}
-        fill="none"
-        strokeWidth="3"
-        className="stroke-border-secondary dark:stroke-border-tertiary"
-      />
-      <circle
-        cx={cx}
-        cy={cy}
-        r={r}
-        fill="none"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeDasharray={`${dash} ${circumference}`}
-        className="stroke-primary transition-all duration-700"
-      />
-    </svg>
-  );
-}
-
-// =====================================
 // ⬢ Worskpace Plan
 // =====================================
 function TeamPlanSection({
   workspaceId,
-  credits,
-  creditsLoading,
   onClose,
 }: {
   workspaceId: string;
-  credits: ReturnType<typeof useOpenRouterModels>["credits"];
-  creditsLoading: boolean;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -342,42 +298,6 @@ function TeamPlanSection({
           </span>
           <div className="font-medium capitalize bg-primary-tint-75 dark:bg-primary-910 px-3 py-0.5 rounded-md text-primary inline-block text-sm">
             {planLabel ?? "\u00A0"}
-          </div>
-        </div>
-
-        {/* ✦ Credits ✦ */}
-        <div>
-          <span className="text-[13px] uppercase text-ink-400 dark:text-ink-400 font-bold block mb-2.5">
-            AI Credits
-          </span>
-          <div className="flex items-center gap-2 min-h-[2.25rem]">
-            {creditsLoading ? (
-              <div className="flex items-center gap-2 w-full">
-                <div className="h-9 w-9 rounded-full bg-inputBg dark:bg-base-100 animate-pulse shrink-0" />
-                <div className="flex flex-col gap-1.5 flex-1">
-                  <div className="h-3.5 w-24 rounded bg-inputBg dark:bg-base-100 animate-pulse" />
-                  <div className="h-2.5 w-20 rounded bg-inputBg dark:bg-base-100 animate-pulse" />
-                </div>
-              </div>
-            ) : (
-              <>
-                <CreditArc
-                  pct={credits ? credits.usedCredits / credits.totalCredits : 0}
-                />
-                <div className="flex flex-col leading-tight">
-                  <span className="text-sm font-semibold text-ink-900 dark:text-ink-100">
-                    ${credits ? formatCredit(credits.availableCredits) : "—"}
-                    <span className="text-xs font-normal text-ink-400 dark:text-ink-400">
-                      {" "}
-                      / ${credits ? formatCredit(credits.totalCredits) : "—"}
-                    </span>
-                  </span>
-                  <span className="text-[11px] text-ink-400 dark:text-ink-400">
-                    available (USD)
-                  </span>
-                </div>
-              </>
-            )}
           </div>
         </div>
       </div>
@@ -654,8 +574,6 @@ export default function WorkspaceSettingsModal({
     openPicker,
     closePicker,
     selectModel,
-    credits,
-    creditsLoading,
   } = settings;
 
   useEffect(() => {
@@ -766,8 +684,6 @@ export default function WorkspaceSettingsModal({
                 <div className="space-y-0 px-6 py-4">
                   <TeamPlanSection
                     workspaceId={activeWorkspace.id}
-                    credits={credits}
-                    creditsLoading={creditsLoading}
                     onClose={onClose}
                   />
                   <AIConfigSection

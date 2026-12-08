@@ -6,8 +6,8 @@ import type { DataSourceType } from "@/types";
 // =====================================
 // ⬢ DataSourceIcon
 // =====================================
-// duckdb.jpg / dune.png are each source's official GitHub org avatar,
-// fetched via the GitHub API (avatar_url for orgs "duckdb" / "duneanalytics")
+// duckdb.jpg / dune.png / coinbase.png are each source's official GitHub org avatar,
+// fetched via the GitHub API (avatar_url for orgs "duckdb" / "duneanalytics" / "coinbase")
 // rather than guessed — see apps/web/public/icons/. sandworm.png is our own
 // mark, already shipped with the app.
 
@@ -15,6 +15,7 @@ const ICON_SRC: Record<DataSourceType, string> = {
   duckdb: "/icons/duckdb.jpg",
   dune: "/icons/dune.png",
   sandwormcloud: "/icons/sandworm.png",
+  coinbase: "/icons/coinbase.png",
 };
 
 interface Props {

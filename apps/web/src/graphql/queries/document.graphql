@@ -49,6 +49,7 @@ query GetPublishedDocumentBySlug($slug: String!) {
   getPublishedDocumentBySlug(slug: $slug) {
     id
     title
+    digDeeper
     slug
     icon
     parentId

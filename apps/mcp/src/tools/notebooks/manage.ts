@@ -26,10 +26,11 @@ type Doc = {
   parentId: string | null;
   description: string | null;
   tags: string[];
+  digDeeper: string[];
   runtime: string;
 };
 
-const DOC_FIELDS = 'id title slug workspaceId visibility publishedAt updatedAt orderIndex parentId description tags runtime';
+const DOC_FIELDS = 'id title slug workspaceId visibility publishedAt updatedAt orderIndex parentId description tags digDeeper runtime';
 
 type Nested = { id: string; title: string };
 type DocWithTree = Doc & { parent: Nested | null; children: Nested[] };
@@ -182,7 +183,10 @@ export function registerNotebookManageTools(server: McpServer, ctx: ToolContext)
         'search engines are asked to skip it, and it cannot be forked. The link carries a long random token, so it cannot be guessed; share it only with the people who should see the notebook. ' +
         'Publishing it again as unlisted keeps the same link; set newLink to true to replace it (the old link stops working). ' +
         'unpublish_notebook turns either kind off. ' +
-        'The description (about 280 characters at most) and tags are saved either way',
+        'The description (about 280 characters at most) and tags are saved either way. ' +
+        'digDeeper: up to three investigations a reader is offered next while they read the notebook, each a question of at most 120 characters, ' +
+        'specific to it and following the trail it opens (who is behind it, where the money went, what else the same wallets or people were in). ' +
+        'Picking one copies the notebook to the reader and opens the AI on that question. Write them whenever you publish; left out, Sandworm writes them',
       inputSchema: {
         notebookId,
         workspaceId,
@@ -196,11 +200,16 @@ export function registerNotebookManageTools(server: McpServer, ctx: ToolContext)
           .describe('Unlisted only: replace the link with a new one, so the old link stops working'),
         description: z.string().optional(),
         tags: z.array(z.string()).optional(),
+        digDeeper: z
+          .array(z.string().min(1).max(120))
+          .max(3)
+          .optional()
+          .describe('Up to three questions a reader can investigate next, specific to this notebook (e.g. "Which wallets laundered the Bybit hack funds?")'),
       },
     },
-    handle(async ({ notebookId, workspaceId, visibility, newLink, description, tags }) => {
+    handle(async ({ notebookId, workspaceId, visibility, newLink, description, tags, digDeeper }) => {
       const ws = await resolveWorkspaceId(ctx, workspaceId);
-      const meta = description !== undefined || tags ? { description, tags } : undefined;
+      const meta = description !== undefined || tags || digDeeper ? { description, tags, digDeeper } : undefined;
 
       if (visibility === 'unlisted') {
         const data = await graphql<{ setDocumentUnlisted: Doc }>(
@@ -210,7 +219,7 @@ export function registerNotebookManageTools(server: McpServer, ctx: ToolContext)
           }`,
           { workspaceId: ws, documentId: notebookId, rotate: newLink ?? false, meta },
         );
-        return { ...summary(data.setDocumentUnlisted), listed: false };
+        return { ...summary(data.setDocumentUnlisted), listed: false, digDeeper: data.setDocumentUnlisted.digDeeper };
       }
 
       if (newLink) throw new Error('newLink only applies to an unlisted notebook: set visibility to "unlisted"');
@@ -221,7 +230,8 @@ export function registerNotebookManageTools(server: McpServer, ctx: ToolContext)
         }`,
         { workspaceId: ws, documentId: notebookId, meta },
       );
-      return { ...summary(data.publishDocument), listed: true };
+      // Empty when Sandworm writes them: that happens just after publishing
+      return { ...summary(data.publishDocument), listed: true, digDeeper: data.publishDocument.digDeeper };
     }),
   );
 

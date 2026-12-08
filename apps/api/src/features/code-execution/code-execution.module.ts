@@ -9,6 +9,7 @@ import { DataFrameService } from './query-engine/dataframe/dataframe.service';
 import { DuckDBQueryService } from './query-engine/duckdb/duckdb-query.service';
 import { TrinoQueryService } from './query-engine/trino/trino-query.service';
 import { PostgresQueryService } from './query-engine/postgres/postgres-query.service';
+import { CdpQueryService } from './query-engine/cdp/cdp-query.service';
 import { PythonQueryRunnerService } from './query-engine/python/python-query-runner.service';
 import { QueryExecutionService } from './query-engine/query-execution.service';
 import { PaidPlanService } from './query-engine/paid-plan.service';
@@ -32,6 +33,7 @@ import { PythonCompletionService } from './python-completion.service';
       DuckDBQueryService,
       TrinoQueryService,
       PostgresQueryService,
+      CdpQueryService,
       PythonQueryRunnerService,
       QueryExecutionService,
       PaidPlanService,
@@ -46,6 +48,7 @@ import { PythonCompletionService } from './python-completion.service';
       QueryExecutionService,
       PaidPlanService,
       TrinoQueryService,
+      CdpQueryService,
       DataFrameService,
       VisualizationService,
       PivotTableService,

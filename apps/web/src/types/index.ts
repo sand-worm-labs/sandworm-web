@@ -201,6 +201,8 @@ export type ApiDocument = Document & {
   publishedAt: string | null;
   description: string | null;
   tags: string[];
+  // Investigations a reader is offered next, written when it was published
+  digDeeper?: string[];
   visibility?: "WORKSPACE" | "LINK" | "UNLISTED" | "PUBLIC";
   clock: number;
   appClock: number;
@@ -259,6 +261,8 @@ export type ApiWorkspace = Workspace & {
     hasAiModelApiKey: boolean;
   };
   users: any;
+  // The one a person gets when they join, theirs alone (Individual, not Team)
+  isPersonal?: boolean;
 };
 
 /* ───────────────────────────────
@@ -348,7 +352,8 @@ export type DataSourceStatus = {
 export type DataSource =
   | { type: "duckdb"; data: DataSourceStatus }
   | { type: "sandwormcloud"; data: DataSourceStatus }
-  | { type: "dune"; data: DataSourceStatus };
+  | { type: "dune"; data: DataSourceStatus }
+  | { type: "coinbase"; data: DataSourceStatus };
 
 export type DataSourceType = DataSource["type"];
 

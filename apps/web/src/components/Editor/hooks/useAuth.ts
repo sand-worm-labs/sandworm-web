@@ -33,8 +33,7 @@ export type UseAuthError =
   | "invalid-creds"
   | "network-error"
   | "invalid-token"
-  | "expired-token"
-  | "invalidReferralCode";
+  | "expired-token";
 
 type AuthState<T = { email: string; loginLink?: string }> = {
   loading: boolean;
@@ -176,15 +175,6 @@ export const useSignup = (): UseSignup => {
         .then(async res => {
           if (res.ok) {
             setState({ loading: false, data: { email }, error: undefined });
-            return;
-          }
-
-          if (res.status === 403) {
-            setState(s => ({
-              ...s,
-              loading: false,
-              error: "invalidReferralCode",
-            }));
             return;
           }
 

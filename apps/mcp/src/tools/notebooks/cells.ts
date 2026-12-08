@@ -30,7 +30,7 @@ const CELL_TYPES = [
   'date_input',
   'power_toolbox',
 ] as const;
-const DATA_SOURCES = ['dune', 'duckdb', 'sandworm_cloud'] as const;
+const DATA_SOURCES = ['dune', 'duckdb', 'sandworm_cloud', 'coinbase'] as const;
 
 type Cell = { id: string; kind: string; title: string } & Record<string, unknown>;
 

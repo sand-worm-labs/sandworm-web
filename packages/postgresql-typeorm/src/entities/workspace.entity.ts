@@ -51,6 +51,15 @@ export class WorkspaceEntity extends AbstractEntity {
   @Column({ name: 'is_personal', default: false })
   isPersonal!: boolean;
 
+  // Credits (US dollars) a month, in place of its plan's (raised by hand); empty means the plan's
+  @Column({ name: 'monthly_credits_usd', type: 'numeric', precision: 12, scale: 2, nullable: true })
+  monthlyCreditsUsd?: string | null;
+
+  // A plan paid for in crypto is prepaid: it lasts until then, and the workspace goes back to free after. Empty for a
+  // plan that does not expire (free, set by hand).
+  @Column({ name: 'plan_expires_at', type: 'timestamptz', nullable: true })
+  planExpiresAt?: Date | null;
+
   @Column({ name: 'assistant_model', default: 'deepseek/deepseek-v4-flash-0731' })
   assistantModel!: string;
 

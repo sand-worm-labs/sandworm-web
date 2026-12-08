@@ -12,8 +12,8 @@ export type ChainSqlStatus = {
 // Of the three data sources, Dune and Sandworm Cloud hold chain data; local
 // DuckDB only queries what a notebook has already loaded. When neither of the
 // first two can run SQL, notebooks are built from public APIs instead (the AI
-// sidecar and apps/mcp both ask here). A free workspace cannot use either; a
-// trial workspace can use Sandworm Cloud but not Dune.
+// sidecar and apps/mcp both ask here). Every plan can use Sandworm Cloud;
+// only Pro and Enterprise can use Dune.
 @Injectable()
 export class ChainSqlService {
     constructor(
@@ -22,17 +22,11 @@ export class ChainSqlService {
         private readonly paidPlanService: PaidPlanService,
     ) { }
 
+    // Sandworm Cloud is open on every plan and paid for with credits; Dune needs Pro or Enterprise
     async status(workspaceId: string): Promise<ChainSqlStatus> {
-        const [cloudAllowed, duneAllowed] = await Promise.all([
-            this.paidPlanService.isPaid(workspaceId),
-            this.paidPlanService.canUseDune(workspaceId),
-        ]);
-        if (!cloudAllowed && !duneAllowed) {
-            return { available: false, paidPlanRequired: true, sources: { dune: false, sandworm_cloud: false } };
-        }
         const [dune, sandworm_cloud] = await Promise.all([
-            duneAllowed && this.dune.canRunSql(),
-            cloudAllowed && this.sandwormCloud.canRunSql(),
+            this.paidPlanService.canUseDune(workspaceId).then(allowed => allowed && this.dune.canRunSql()),
+            this.sandwormCloud.canRunSql(),
         ]);
         return { available: dune || sandworm_cloud, paidPlanRequired: false, sources: { dune, sandworm_cloud } };
     }

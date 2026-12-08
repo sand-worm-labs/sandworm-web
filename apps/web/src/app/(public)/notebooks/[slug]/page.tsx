@@ -10,6 +10,7 @@ import type { APIDataSource } from "@/types";
 import { useStringQuery } from "@/components/Editor/hooks/useQueryArgs";
 import { usePublicYDoc } from "@/components/Editor/hooks/usePublicYDoc";
 import PublicNotebookBanner from "@/components/Editor/PublicNotebookBanner";
+import { DigDeeperCard } from "@/components/Editor/DigDeeperCard";
 import type { NotebookView } from "@/components/Editor/ViewSwitcher";
 import { PublicSkeleton } from "@/components/Editor/PublicSkeleton";
 import { EmptyState } from "@/components/EmptyState";
@@ -90,6 +91,12 @@ export default function PublicNotebookPage() {
         showDashboard={showDashboard}
       />
       <div className="flex-1 min-w-0 flex overflow-hidden">{content}</div>
+      {document?.digDeeper?.length ? (
+        <DigDeeperCard
+          documentId={document.id}
+          questions={document.digDeeper}
+        />
+      ) : null}
     </div>
   );
 }

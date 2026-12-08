@@ -1,0 +1,18 @@
+query GetWorkspaceCompute($workspaceId: String!) {
+  workspaceCompute(workspaceId: $workspaceId) {
+    baseUsd
+    baseSpentUsd
+    allowanceUsd
+    spentUsd
+    computeUsd
+    aiUsd
+    resetsAt
+    prices {
+      pythonPerMinuteUsd
+      duckdbQueryUsd
+      sandwormCloudQueryUsd
+      coinbaseQueryUsd
+      duneQueryUsd
+    }
+  }
+}

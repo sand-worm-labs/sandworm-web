@@ -3,6 +3,7 @@
 // loads that chain. The tests hand the service a fake of it anyway.
 jest.mock('../notebook-doc.service', () => ({ NotebookDocService: jest.fn() }));
 
+jest.mock('@/infrastructure/openrouter/openrouter.service', () => ({ OpenRouterService: class {} }));
 import * as Y from 'yjs';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { ExecutionQueue, getBlocks } from '@sandworm/editor';

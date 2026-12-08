@@ -1,0 +1,10 @@
+query GetCryptoPayment {
+  cryptoPayment {
+    enabled
+    treasuryAddress
+    individualMonthUsd
+    individualYearUsd
+    teamMonthUsd
+    teamYearUsd
+  }
+}

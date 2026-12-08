@@ -80,6 +80,25 @@ export type Comment = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
+export type ComputeBalance = {
+  __typename?: 'ComputeBalance';
+  /** Spent on AI */
+  aiUsd: Scalars['Float']['output'];
+  /** Paid credits (US dollars) this month, for everything; null is no limit */
+  allowanceUsd?: Maybe<Scalars['Float']['output']>;
+  /** Base credits spent this month */
+  baseSpentUsd: Scalars['Float']['output'];
+  /** Base credits a month, for Python and DuckDB only; null is no limit */
+  baseUsd?: Maybe<Scalars['Float']['output']>;
+  /** Paid credits spent on notebook runs */
+  computeUsd: Scalars['Float']['output'];
+  prices: RunPrices;
+  /** When the month, and so the credits, start again */
+  resetsAt: Scalars['DateTime']['output'];
+  /** Paid credits spent this month, on runs and AI */
+  spentUsd: Scalars['Float']['output'];
+};
+
 export type ContractAbi = {
   __typename?: 'ContractAbi';
   events: Array<ContractEvent>;
@@ -157,6 +176,17 @@ export type CreateUserInput = {
   username: Scalars['String']['input'];
 };
 
+export type CryptoPaymentInfo = {
+  __typename?: 'CryptoPaymentInfo';
+  /** False until a treasury address is set */
+  enabled: Scalars['Boolean']['output'];
+  individualMonthUsd: Scalars['Float']['output'];
+  individualYearUsd: Scalars['Float']['output'];
+  teamMonthUsd: Scalars['Float']['output'];
+  teamYearUsd: Scalars['Float']['output'];
+  treasuryAddress?: Maybe<Scalars['String']['output']>;
+};
+
 export type DeleteCommentInput = {
   commentId: Scalars['String']['input'];
   documentId: Scalars['String']['input'];
@@ -191,6 +221,8 @@ export type Document = {
   createdAt: Scalars['DateTime']['output'];
   deletedAt?: Maybe<Scalars['DateTime']['output']>;
   description?: Maybe<Scalars['String']['output']>;
+  /** Investigations a reader is offered next ("Dig deeper"), written when it is published */
+  digDeeper: Array<Scalars['String']['output']>;
   favoriteCount: Scalars['Int']['output'];
   forkCount: Scalars['Int']['output'];
   hasDashboard: Scalars['Boolean']['output'];
@@ -345,6 +377,8 @@ export type Mutation = {
   approveShowcaseClaim: Scalars['Boolean']['output'];
   /** Remove multiple users from workspaces */
   batchRemoveUsersFromWorkspace: Scalars['Boolean']['output'];
+  /** Counts a USDC payment once it is on chain: Pro for a month or a year, or credits for this month */
+  confirmCryptoPayment: ComputeBalance;
   /** Create a new chat */
   createChat: Chat;
   /** Create a new comment on a document */
@@ -508,6 +542,13 @@ export type MutationApproveShowcaseClaimArgs = {
 
 export type MutationBatchRemoveUsersFromWorkspaceArgs = {
   removals: Array<RemoveUserFromWorkspaceInput>;
+};
+
+
+export type MutationConfirmCryptoPaymentArgs = {
+  paymentId: Scalars['String']['input'];
+  purpose: PaymentPurpose;
+  workspaceId: Scalars['String']['input'];
 };
 
 
@@ -929,6 +970,14 @@ export type OpenRouterModel = {
   name: Scalars['String']['output'];
 };
 
+export enum PaymentPurpose {
+  Credits = 'credits',
+  IndividualMonth = 'individual_month',
+  IndividualYear = 'individual_year',
+  TeamMonth = 'team_month',
+  TeamYear = 'team_year'
+}
+
 export type Profile = {
   __typename?: 'Profile';
   bio: Scalars['String']['output'];
@@ -956,6 +1005,8 @@ export type Query = {
   comment: Comment;
   /** Get all comments for a document */
   comments: Array<Comment>;
+  /** Where to send USDC, and what Pro costs */
+  cryptoPayment: CryptoPaymentInfo;
   /** Get current system info */
   currentSysInfo: Scalars['JSON']['output'];
   /** Get current user (from token) */
@@ -994,6 +1045,8 @@ export type Query = {
   getPendingInvites: Array<WorkspaceMember>;
   /** Get pending role requests for a workspace */
   getPendingRoleRequests: Array<WorkspaceMember>;
+  /** The signed-in user's personal workspace: the one they were given first and own alone */
+  getPersonalWorkspace: Workspace;
   /** Get a published document by its public slug (unauthenticated) */
   getPublishedDocumentBySlug: Document;
   /** Get the base64-encoded Yjs state of a published document by its public slug (unauthenticated) */
@@ -1056,6 +1109,8 @@ export type Query = {
   /** Semantic search over the power tool catalog. Returns the best matches first. */
   searchTools: Array<Tool>;
   tags: Array<Scalars['String']['output']>;
+  /** A workspace's credits this month, spent on runs and AI */
+  workspaceCompute: ComputeBalance;
 };
 
 
@@ -1309,6 +1364,11 @@ export type QuerySearchToolsArgs = {
   query: Scalars['String']['input'];
 };
 
+
+export type QueryWorkspaceComputeArgs = {
+  workspaceId: Scalars['String']['input'];
+};
+
 export type RemoveUserFromWorkspaceInput = {
   userId: Scalars['String']['input'];
   workspaceId: Scalars['String']['input'];
@@ -1351,6 +1411,16 @@ export enum ReusableComponentType {
   Python = 'PYTHON',
   Sql = 'SQL'
 }
+
+export type RunPrices = {
+  __typename?: 'RunPrices';
+  coinbaseQueryUsd: Scalars['Float']['output'];
+  duckdbQueryUsd: Scalars['Float']['output'];
+  duneQueryUsd: Scalars['Float']['output'];
+  /** A minute of Python, billed by the second */
+  pythonPerMinuteUsd: Scalars['Float']['output'];
+  sandwormCloudQueryUsd: Scalars['Float']['output'];
+};
 
 export type SandwormFile = {
   __typename?: 'SandwormFile';
@@ -1550,6 +1620,7 @@ export type Workspace = {
   documents: Array<Document>;
   icon?: Maybe<Scalars['String']['output']>;
   id: Scalars['String']['output'];
+  isPersonal: Scalars['Boolean']['output'];
   name: Scalars['String']['output'];
   owner: User;
   ownerId: Scalars['String']['output'];
@@ -1975,6 +2046,15 @@ export type SetWorkspaceDefaultAiModelMutationVariables = Exact<{
 
 export type SetWorkspaceDefaultAiModelMutation = { __typename?: 'Mutation', setWorkspaceDefaultAiModel: boolean };
 
+export type ConfirmCryptoPaymentMutationVariables = Exact<{
+  workspaceId: Scalars['String']['input'];
+  paymentId: Scalars['String']['input'];
+  purpose: PaymentPurpose;
+}>;
+
+
+export type ConfirmCryptoPaymentMutation = { __typename?: 'Mutation', confirmCryptoPayment: { __typename?: 'ComputeBalance', allowanceUsd?: number | null, spentUsd: number } };
+
 export type CreateScheduleMutationVariables = Exact<{
   workspaceId: Scalars['String']['input'];
   input: CreateScheduleInput;
@@ -2176,6 +2256,13 @@ export type GetWorkspaceComponentsQueryVariables = Exact<{
 
 export type GetWorkspaceComponentsQuery = { __typename?: 'Query', getWorkspaceComponents: Array<{ __typename?: 'ReusableComponent', id: string, blockId: string, documentId: string, title: string, type: ReusableComponentType, state: string, instancesCreated: boolean, createdAt: any, updatedAt: any, instances: Array<{ __typename?: 'ReusableComponentInstance', id: string, blockId: string, documentId: string, reusableComponentId: string, createdAt: any, updatedAt: any }> }> };
 
+export type GetWorkspaceComputeQueryVariables = Exact<{
+  workspaceId: Scalars['String']['input'];
+}>;
+
+
+export type GetWorkspaceComputeQuery = { __typename?: 'Query', workspaceCompute: { __typename?: 'ComputeBalance', baseUsd?: number | null, baseSpentUsd: number, allowanceUsd?: number | null, spentUsd: number, computeUsd: number, aiUsd: number, resetsAt: any, prices: { __typename?: 'RunPrices', pythonPerMinuteUsd: number, duckdbQueryUsd: number, sandwormCloudQueryUsd: number, coinbaseQueryUsd: number, duneQueryUsd: number } } };
+
 export type ForkDocumentMutationVariables = Exact<{
   input: ForkDocumentInput;
 }>;
@@ -2196,7 +2283,7 @@ export type GetPublishedDocumentBySlugQueryVariables = Exact<{
 }>;
 
 
-export type GetPublishedDocumentBySlugQuery = { __typename?: 'Query', getPublishedDocumentBySlug: { __typename?: 'Document', id: string, title: string, slug?: string | null, icon?: string | null, parentId?: string | null, orderIndex: number, authorId: string, workspaceId: string, createdAt: any, updatedAt: any, deletedAt?: any | null, version: number, publishedAt?: any | null, visibility: DocumentVisibility, description?: string | null, tags: Array<string>, favoriteCount: number, forkCount: number, isDataApp: boolean, isSyncedWithYjs: boolean, hasDashboard: boolean, appId: string, clock: number, appClock: number, userAppClock: any, runSQLSelection: boolean, runUnexecutedBlocks: boolean, shareLinksWithoutSidebar: boolean, isDashboardPublic: boolean, author?: { __typename?: 'User', username?: string | null, firstName?: string | null, lastName?: string | null, avater?: string | null } | null } };
+export type GetPublishedDocumentBySlugQuery = { __typename?: 'Query', getPublishedDocumentBySlug: { __typename?: 'Document', id: string, title: string, digDeeper: Array<string>, slug?: string | null, icon?: string | null, parentId?: string | null, orderIndex: number, authorId: string, workspaceId: string, createdAt: any, updatedAt: any, deletedAt?: any | null, version: number, publishedAt?: any | null, visibility: DocumentVisibility, description?: string | null, tags: Array<string>, favoriteCount: number, forkCount: number, isDataApp: boolean, isSyncedWithYjs: boolean, hasDashboard: boolean, appId: string, clock: number, appClock: number, userAppClock: any, runSQLSelection: boolean, runUnexecutedBlocks: boolean, shareLinksWithoutSidebar: boolean, isDashboardPublic: boolean, author?: { __typename?: 'User', username?: string | null, firstName?: string | null, lastName?: string | null, avater?: string | null } | null } };
 
 export type GetPublishedDocumentStateQueryVariables = Exact<{
   slug: Scalars['String']['input'];
@@ -2309,6 +2396,11 @@ export type GetOpenRouterAccountCreditsQueryVariables = Exact<{
 
 export type GetOpenRouterAccountCreditsQuery = { __typename?: 'Query', openRouterAccountCredits: { __typename?: 'OpenRouterAccountCredits', totalCredits: number, usedCredits: number, availableCredits: number } };
 
+export type GetCryptoPaymentQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type GetCryptoPaymentQuery = { __typename?: 'Query', cryptoPayment: { __typename?: 'CryptoPaymentInfo', enabled: boolean, treasuryAddress?: string | null, individualMonthUsd: number, individualYearUsd: number, teamMonthUsd: number, teamYearUsd: number } };
+
 export type GetSchedulesQueryVariables = Exact<{
   input: ListSchedulesInput;
 }>;
@@ -2392,7 +2484,7 @@ export type GetUserWorkspaceInfoQuery = { __typename?: 'Query', getUserWorkspace
 export type GetUserWorkspacesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetUserWorkspacesQuery = { __typename?: 'Query', getUserWorkspaces: Array<{ __typename?: 'Workspace', id: string, name: string, plan: WorkspacePlan, icon?: string | null, source?: string | null, useCases: Array<string>, useContext?: string | null, ownerId: string, assistantModel: string, owner: { __typename?: 'User', id: string, username?: string | null, email?: string | null, firstName?: string | null, lastName?: string | null }, users: Array<{ __typename?: 'User', id: string, username?: string | null, email?: string | null, firstName?: string | null, lastName?: string | null }>, secrets: { __typename?: 'WorkspaceSecrets', hasAiModelApiKey: boolean } }> };
+export type GetUserWorkspacesQuery = { __typename?: 'Query', getUserWorkspaces: Array<{ __typename?: 'Workspace', id: string, name: string, plan: WorkspacePlan, isPersonal: boolean, icon?: string | null, source?: string | null, useCases: Array<string>, useContext?: string | null, ownerId: string, assistantModel: string, owner: { __typename?: 'User', id: string, username?: string | null, email?: string | null, firstName?: string | null, lastName?: string | null }, users: Array<{ __typename?: 'User', id: string, username?: string | null, email?: string | null, firstName?: string | null, lastName?: string | null }>, secrets: { __typename?: 'WorkspaceSecrets', hasAiModelApiKey: boolean } }> };
 
 export type GetWorkspaceWithMembersQueryVariables = Exact<{
   workspaceId: Scalars['String']['input'];
@@ -4353,6 +4445,46 @@ export function useSetWorkspaceDefaultAiModelMutation(baseOptions?: Apollo.Mutat
 export type SetWorkspaceDefaultAiModelMutationHookResult = ReturnType<typeof useSetWorkspaceDefaultAiModelMutation>;
 export type SetWorkspaceDefaultAiModelMutationResult = Apollo.MutationResult<SetWorkspaceDefaultAiModelMutation>;
 export type SetWorkspaceDefaultAiModelMutationOptions = Apollo.BaseMutationOptions<SetWorkspaceDefaultAiModelMutation, SetWorkspaceDefaultAiModelMutationVariables>;
+export const ConfirmCryptoPaymentDocument = gql`
+    mutation ConfirmCryptoPayment($workspaceId: String!, $paymentId: String!, $purpose: PaymentPurpose!) {
+  confirmCryptoPayment(
+    workspaceId: $workspaceId
+    paymentId: $paymentId
+    purpose: $purpose
+  ) {
+    allowanceUsd
+    spentUsd
+  }
+}
+    `;
+export type ConfirmCryptoPaymentMutationFn = Apollo.MutationFunction<ConfirmCryptoPaymentMutation, ConfirmCryptoPaymentMutationVariables>;
+
+/**
+ * __useConfirmCryptoPaymentMutation__
+ *
+ * To run a mutation, you first call `useConfirmCryptoPaymentMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useConfirmCryptoPaymentMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [confirmCryptoPaymentMutation, { data, loading, error }] = useConfirmCryptoPaymentMutation({
+ *   variables: {
+ *      workspaceId: // value for 'workspaceId'
+ *      paymentId: // value for 'paymentId'
+ *      purpose: // value for 'purpose'
+ *   },
+ * });
+ */
+export function useConfirmCryptoPaymentMutation(baseOptions?: Apollo.MutationHookOptions<ConfirmCryptoPaymentMutation, ConfirmCryptoPaymentMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<ConfirmCryptoPaymentMutation, ConfirmCryptoPaymentMutationVariables>(ConfirmCryptoPaymentDocument, options);
+      }
+export type ConfirmCryptoPaymentMutationHookResult = ReturnType<typeof useConfirmCryptoPaymentMutation>;
+export type ConfirmCryptoPaymentMutationResult = Apollo.MutationResult<ConfirmCryptoPaymentMutation>;
+export type ConfirmCryptoPaymentMutationOptions = Apollo.BaseMutationOptions<ConfirmCryptoPaymentMutation, ConfirmCryptoPaymentMutationVariables>;
 export const CreateScheduleDocument = gql`
     mutation CreateSchedule($workspaceId: String!, $input: CreateScheduleInput!) {
   createSchedule(workspaceId: $workspaceId, input: $input) {
@@ -5429,6 +5561,59 @@ export type GetWorkspaceComponentsQueryHookResult = ReturnType<typeof useGetWork
 export type GetWorkspaceComponentsLazyQueryHookResult = ReturnType<typeof useGetWorkspaceComponentsLazyQuery>;
 export type GetWorkspaceComponentsSuspenseQueryHookResult = ReturnType<typeof useGetWorkspaceComponentsSuspenseQuery>;
 export type GetWorkspaceComponentsQueryResult = Apollo.QueryResult<GetWorkspaceComponentsQuery, GetWorkspaceComponentsQueryVariables>;
+export const GetWorkspaceComputeDocument = gql`
+    query GetWorkspaceCompute($workspaceId: String!) {
+  workspaceCompute(workspaceId: $workspaceId) {
+    baseUsd
+    baseSpentUsd
+    allowanceUsd
+    spentUsd
+    computeUsd
+    aiUsd
+    resetsAt
+    prices {
+      pythonPerMinuteUsd
+      duckdbQueryUsd
+      sandwormCloudQueryUsd
+      coinbaseQueryUsd
+      duneQueryUsd
+    }
+  }
+}
+    `;
+
+/**
+ * __useGetWorkspaceComputeQuery__
+ *
+ * To run a query within a React component, call `useGetWorkspaceComputeQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetWorkspaceComputeQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetWorkspaceComputeQuery({
+ *   variables: {
+ *      workspaceId: // value for 'workspaceId'
+ *   },
+ * });
+ */
+export function useGetWorkspaceComputeQuery(baseOptions: Apollo.QueryHookOptions<GetWorkspaceComputeQuery, GetWorkspaceComputeQueryVariables> & ({ variables: GetWorkspaceComputeQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<GetWorkspaceComputeQuery, GetWorkspaceComputeQueryVariables>(GetWorkspaceComputeDocument, options);
+      }
+export function useGetWorkspaceComputeLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetWorkspaceComputeQuery, GetWorkspaceComputeQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<GetWorkspaceComputeQuery, GetWorkspaceComputeQueryVariables>(GetWorkspaceComputeDocument, options);
+        }
+export function useGetWorkspaceComputeSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetWorkspaceComputeQuery, GetWorkspaceComputeQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<GetWorkspaceComputeQuery, GetWorkspaceComputeQueryVariables>(GetWorkspaceComputeDocument, options);
+        }
+export type GetWorkspaceComputeQueryHookResult = ReturnType<typeof useGetWorkspaceComputeQuery>;
+export type GetWorkspaceComputeLazyQueryHookResult = ReturnType<typeof useGetWorkspaceComputeLazyQuery>;
+export type GetWorkspaceComputeSuspenseQueryHookResult = ReturnType<typeof useGetWorkspaceComputeSuspenseQuery>;
+export type GetWorkspaceComputeQueryResult = Apollo.QueryResult<GetWorkspaceComputeQuery, GetWorkspaceComputeQueryVariables>;
 export const ForkDocumentDocument = gql`
     mutation ForkDocument($input: ForkDocumentInput!) {
   forkDocument(input: $input) {
@@ -5541,6 +5726,7 @@ export const GetPublishedDocumentBySlugDocument = gql`
   getPublishedDocumentBySlug(slug: $slug) {
     id
     title
+    digDeeper
     slug
     icon
     parentId
@@ -6315,6 +6501,50 @@ export type GetOpenRouterAccountCreditsQueryHookResult = ReturnType<typeof useGe
 export type GetOpenRouterAccountCreditsLazyQueryHookResult = ReturnType<typeof useGetOpenRouterAccountCreditsLazyQuery>;
 export type GetOpenRouterAccountCreditsSuspenseQueryHookResult = ReturnType<typeof useGetOpenRouterAccountCreditsSuspenseQuery>;
 export type GetOpenRouterAccountCreditsQueryResult = Apollo.QueryResult<GetOpenRouterAccountCreditsQuery, GetOpenRouterAccountCreditsQueryVariables>;
+export const GetCryptoPaymentDocument = gql`
+    query GetCryptoPayment {
+  cryptoPayment {
+    enabled
+    treasuryAddress
+    individualMonthUsd
+    individualYearUsd
+    teamMonthUsd
+    teamYearUsd
+  }
+}
+    `;
+
+/**
+ * __useGetCryptoPaymentQuery__
+ *
+ * To run a query within a React component, call `useGetCryptoPaymentQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetCryptoPaymentQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetCryptoPaymentQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useGetCryptoPaymentQuery(baseOptions?: Apollo.QueryHookOptions<GetCryptoPaymentQuery, GetCryptoPaymentQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<GetCryptoPaymentQuery, GetCryptoPaymentQueryVariables>(GetCryptoPaymentDocument, options);
+      }
+export function useGetCryptoPaymentLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetCryptoPaymentQuery, GetCryptoPaymentQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<GetCryptoPaymentQuery, GetCryptoPaymentQueryVariables>(GetCryptoPaymentDocument, options);
+        }
+export function useGetCryptoPaymentSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetCryptoPaymentQuery, GetCryptoPaymentQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<GetCryptoPaymentQuery, GetCryptoPaymentQueryVariables>(GetCryptoPaymentDocument, options);
+        }
+export type GetCryptoPaymentQueryHookResult = ReturnType<typeof useGetCryptoPaymentQuery>;
+export type GetCryptoPaymentLazyQueryHookResult = ReturnType<typeof useGetCryptoPaymentLazyQuery>;
+export type GetCryptoPaymentSuspenseQueryHookResult = ReturnType<typeof useGetCryptoPaymentSuspenseQuery>;
+export type GetCryptoPaymentQueryResult = Apollo.QueryResult<GetCryptoPaymentQuery, GetCryptoPaymentQueryVariables>;
 export const GetSchedulesDocument = gql`
     query GetSchedules($input: ListSchedulesInput!) {
   schedules(input: $input) {
@@ -6946,6 +7176,7 @@ export const GetUserWorkspacesDocument = gql`
     id
     name
     plan
+    isPersonal
     icon
     source
     useCases

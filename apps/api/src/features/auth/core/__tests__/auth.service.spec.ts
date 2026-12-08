@@ -214,7 +214,7 @@ describe('AuthService', () => {
       expect(result.user.id).toBe('u3');
     });
 
-    it('creates a Dynamic user without an invite, but still asks for one from the other providers', async () => {
+    it('creates a user without an invite from any provider', async () => {
       const { service, usersService } = makeService();
       usersService.findByEmail.mockResolvedValue(null);
       usersService.findBySocialIdAndProvider.mockResolvedValue(null);
@@ -225,7 +225,8 @@ describe('AuthService', () => {
       await service.validateSocialLogin('dynamic', socialData as any);
       expect(usersService.create).toHaveBeenCalledWith(expect.objectContaining({ provider: 'dynamic' }));
 
-      await expect(service.validateSocialLogin('google', socialData as any)).rejects.toThrow();
+      await service.validateSocialLogin('google', socialData as any);
+      expect(usersService.create).toHaveBeenCalledWith(expect.objectContaining({ provider: 'google' }));
     });
 
     it('throws when no user could be found or created', async () => {
@@ -264,14 +265,16 @@ describe('AuthService', () => {
     });
   });
 
-  describe('referral wall', () => {
-    it('refuses sign-up without a valid code and creates nothing', async () => {
-      const { service, usersService, referralUpdate } = makeService();
+  describe('referral codes', () => {
+    it('signs up without a valid code, recording no referral', async () => {
+      const { service, usersService, referralUpdate, referralUseRepository } = makeService();
       referralUpdate.execute.mockResolvedValue({ affected: 0 });
+      usersService.create.mockResolvedValue({ id: 'u1' });
 
-      await expect(service.register({ email: 'a@b.com', referralCode: 'nope' } as any)).rejects.toThrow(ForbiddenException);
-      await expect(service.register({ email: 'a@b.com' } as any)).rejects.toThrow(ForbiddenException);
-      expect(usersService.create).not.toHaveBeenCalled();
+      await service.register({ email: 'a@b.com', referralCode: 'nope' } as any);
+      await service.register({ email: 'b@b.com' } as any);
+      expect(usersService.create).toHaveBeenCalledTimes(2);
+      expect(referralUseRepository.insert).not.toHaveBeenCalled();
     });
 
     it('gives the use back when creating the user fails', async () => {

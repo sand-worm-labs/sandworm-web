@@ -28,6 +28,7 @@
     }
   },
   "dependencies": {
+    "@base-org/account": "2.6.0",
     "@nestjs/common": "^11.1.18",
     "@nestjs/config": "^4.0.2",
     "@nestjs/mapped-types": "^2.1.0",
