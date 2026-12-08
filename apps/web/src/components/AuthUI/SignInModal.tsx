@@ -77,7 +77,12 @@ export const SignInModal = () => {
                     <p className="text-center text-ink-500 dark:text-ink-400 font-body text-sm mb-4">
                       Have an account?
                       <Link
-                        href="/signin"
+                        // Back to this page after signing in, so what they were doing carries on
+                        href={`/signin?callback=${encodeURIComponent(
+                          typeof window === "undefined"
+                            ? "/workspace"
+                            : window.location.pathname + window.location.search
+                        )}`}
                         onClick={closeSignIn}
                         className="text-accent dark:text-primary hover:underline ml-1"
                       >

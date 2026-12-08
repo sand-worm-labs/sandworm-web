@@ -221,6 +221,8 @@ export type Document = {
   createdAt: Scalars['DateTime']['output'];
   deletedAt?: Maybe<Scalars['DateTime']['output']>;
   description?: Maybe<Scalars['String']['output']>;
+  /** Investigations a reader is offered next ("Dig deeper"), written when it is published */
+  digDeeper: Array<Scalars['String']['output']>;
   favoriteCount: Scalars['Int']['output'];
   forkCount: Scalars['Int']['output'];
   hasDashboard: Scalars['Boolean']['output'];
@@ -2281,7 +2283,7 @@ export type GetPublishedDocumentBySlugQueryVariables = Exact<{
 }>;
 
 
-export type GetPublishedDocumentBySlugQuery = { __typename?: 'Query', getPublishedDocumentBySlug: { __typename?: 'Document', id: string, title: string, slug?: string | null, icon?: string | null, parentId?: string | null, orderIndex: number, authorId: string, workspaceId: string, createdAt: any, updatedAt: any, deletedAt?: any | null, version: number, publishedAt?: any | null, visibility: DocumentVisibility, description?: string | null, tags: Array<string>, favoriteCount: number, forkCount: number, isDataApp: boolean, isSyncedWithYjs: boolean, hasDashboard: boolean, appId: string, clock: number, appClock: number, userAppClock: any, runSQLSelection: boolean, runUnexecutedBlocks: boolean, shareLinksWithoutSidebar: boolean, isDashboardPublic: boolean, author?: { __typename?: 'User', username?: string | null, firstName?: string | null, lastName?: string | null, avater?: string | null } | null } };
+export type GetPublishedDocumentBySlugQuery = { __typename?: 'Query', getPublishedDocumentBySlug: { __typename?: 'Document', id: string, title: string, digDeeper: Array<string>, slug?: string | null, icon?: string | null, parentId?: string | null, orderIndex: number, authorId: string, workspaceId: string, createdAt: any, updatedAt: any, deletedAt?: any | null, version: number, publishedAt?: any | null, visibility: DocumentVisibility, description?: string | null, tags: Array<string>, favoriteCount: number, forkCount: number, isDataApp: boolean, isSyncedWithYjs: boolean, hasDashboard: boolean, appId: string, clock: number, appClock: number, userAppClock: any, runSQLSelection: boolean, runUnexecutedBlocks: boolean, shareLinksWithoutSidebar: boolean, isDashboardPublic: boolean, author?: { __typename?: 'User', username?: string | null, firstName?: string | null, lastName?: string | null, avater?: string | null } | null } };
 
 export type GetPublishedDocumentStateQueryVariables = Exact<{
   slug: Scalars['String']['input'];
@@ -5724,6 +5726,7 @@ export const GetPublishedDocumentBySlugDocument = gql`
   getPublishedDocumentBySlug(slug: $slug) {
     id
     title
+    digDeeper
     slug
     icon
     parentId

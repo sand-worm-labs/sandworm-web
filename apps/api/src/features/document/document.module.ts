@@ -1,4 +1,5 @@
 import { forwardRef, Module } from '@nestjs/common';
+import { DigDeeperService } from './service/dig-deeper.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DocumentEntity, WorkspaceEntity, FavoriteEntity, YjsDocumentEntity, DocumentForkEntity, UserEntity } from '@sandworm/postgresql-typeorm';
 import { DocumentResolver } from './document.resolver';
@@ -20,7 +21,7 @@ import { JupyterModule } from '@/infrastructure/jupyter/jupyter.module';
     forwardRef(() => WorkspaceModule),
     JupyterModule
   ],
-  providers: [DocumentResolver, DocumentService, DocumentTreeService],
+  providers: [DocumentResolver, DocumentService, DocumentTreeService, DigDeeperService],
   controllers: [DocumentQueryController],
   exports: [DocumentService, DocumentTreeService]
 })

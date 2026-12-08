@@ -103,6 +103,11 @@ type Document {
   description: String
   tags: [String!]!
 
+  """
+  Investigations a reader is offered next ("Dig deeper"), written when it is published
+  """
+  digDeeper: [String!]!
+
   """Showcase metadata, when the notebook is part of the Showcase"""
   showcase: JSON
   visibility: DocumentVisibility!
