@@ -214,6 +214,7 @@ const DATA_SOURCES = {
   dune: { id: 'dune-datasource', type: 'dune', name: 'Dune' },
   sandwormCloud: { id: 'sandwormcloud-datasource', type: 'sandwormcloud', name: 'Sandworm Cloud' },
   coinbase: { id: 'coinbase-datasource', type: 'coinbase', name: 'Coinbase' },
+  snowflake: { id: 'snowflake-datasource', type: 'snowflake', name: 'Snowflake' },
 } as const;
 
 // Plain objects (not z.enum) so callers get clean dot access
@@ -224,6 +225,7 @@ export const DataSourceId = {
   dune: DATA_SOURCES.dune.id,
   sandwormCloud: DATA_SOURCES.sandwormCloud.id,
   coinbase: DATA_SOURCES.coinbase.id,
+  snowflake: DATA_SOURCES.snowflake.id,
 } as const;
 export type DataSourceId = (typeof DataSourceId)[keyof typeof DataSourceId];
 
@@ -238,17 +240,19 @@ export const DATA_SOURCE_ID_BY_NAME: Partial<Record<string, DataSourceId>> = {
   duckdb: DataSourceId.duckdb,
   sandworm_cloud: DataSourceId.sandwormCloud,
   coinbase: DataSourceId.coinbase,
+  snowflake: DataSourceId.snowflake,
 };
 
 // Which real query engine executes a SQL block for a given dataSourceId:
 // "dune-datasource" runs on Trino, "sandwormcloud-datasource" on Postgres,
-// "coinbase-datasource" on the CDP SQL API (ClickHouse, Base), and duckdb on
-// the local DuckDB session.
-export const DATA_SOURCE_QUERY_ENGINE: Record<DataSourceId, 'trino' | 'duckdb' | 'postgres' | 'cdp'> = {
+// "coinbase-datasource" on the CDP SQL API (ClickHouse, Base), "snowflake-datasource"
+// on Snowflake's SQL API (Dune's datashare), and duckdb on the local DuckDB session.
+export const DATA_SOURCE_QUERY_ENGINE: Record<DataSourceId, 'trino' | 'duckdb' | 'postgres' | 'cdp' | 'snowflake'> = {
   [DataSourceId.dune]: 'trino',
   [DataSourceId.duckdb]: 'duckdb',
   [DataSourceId.sandwormCloud]: 'postgres',
   [DataSourceId.coinbase]: 'cdp',
+  [DataSourceId.snowflake]: 'snowflake',
 };
 
 // The dialect name shown to the AI when describing a query back to it (e.g.
@@ -256,11 +260,12 @@ export const DATA_SOURCE_QUERY_ENGINE: Record<DataSourceId, 'trino' | 'duckdb' |
 // DATA_SOURCE_QUERY_ENGINE, just in the vocabulary an LLM prompt uses
 // ("sql" for Trino and Postgres, not the engine name; the CDP SQL API is
 // ClickHouse, so it is named).
-export const DATA_SOURCE_DIALECT: Record<DataSourceId, 'sql' | 'duckdb' | 'clickhouse'> = {
+export const DATA_SOURCE_DIALECT: Record<DataSourceId, 'sql' | 'duckdb' | 'clickhouse' | 'snowflake'> = {
   [DataSourceId.dune]: 'sql',
   [DataSourceId.duckdb]: 'duckdb',
   [DataSourceId.sandwormCloud]: 'sql',
   [DataSourceId.coinbase]: 'clickhouse',
+  [DataSourceId.snowflake]: 'snowflake',
 };
 
 export const DataSourceType = {
@@ -268,6 +273,7 @@ export const DataSourceType = {
   dune: DATA_SOURCES.dune.type,
   sandwormCloud: DATA_SOURCES.sandwormCloud.type,
   coinbase: DATA_SOURCES.coinbase.type,
+  snowflake: DATA_SOURCES.snowflake.type,
 } as const;
 export type DataSourceType = (typeof DataSourceType)[keyof typeof DataSourceType];
 
@@ -276,6 +282,7 @@ export const DataSourceName = {
   dune: DATA_SOURCES.dune.name,
   sandwormCloud: DATA_SOURCES.sandwormCloud.name,
   coinbase: DATA_SOURCES.coinbase.name,
+  snowflake: DATA_SOURCES.snowflake.name,
 } as const;
 export type DataSourceName = (typeof DataSourceName)[keyof typeof DataSourceName];
 

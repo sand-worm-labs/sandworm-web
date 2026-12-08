@@ -105,6 +105,7 @@ export default function CreditsSettings() {
     ["DuckDB query", usd(credits.prices.duckdbQueryUsd)],
     ["Sandworm Cloud query", usd(credits.prices.sandwormCloudQueryUsd)],
     ["Coinbase query", usd(credits.prices.coinbaseQueryUsd)],
+    ["Snowflake query", usd(credits.prices.snowflakeQueryUsd)],
     ["Dune query", usd(credits.prices.duneQueryUsd)],
   ];
 
@@ -117,7 +118,7 @@ export default function CreditsSettings() {
           </h3>
           <p className="text-ink-400 dark:text-ink-400 text-sm xl:text-base">
             Base credits pay for Python and DuckDB. Credits pay for everything
-            else: Sandworm Cloud, Coinbase, Dune and AI.
+            else: Sandworm Cloud, Coinbase, Snowflake, Dune and AI.
           </p>
         </div>
 

@@ -9,7 +9,7 @@ import { handle, workspaceId } from '../shared.ts';
 // @sandworm/types) — data sources aren't user-created, so this is the
 // complete set, not just a default.
 const dataSourceId = z
-  .enum(['duckdb', 'dune-datasource', 'sandwormcloud-datasource', 'coinbase-datasource'])
+  .enum(['duckdb', 'dune-datasource', 'sandwormcloud-datasource', 'coinbase-datasource', 'snowflake-datasource'])
   .describe('ID of the data source, as returned by list_data_sources');
 
 type DataSource = { type: string; data: Record<string, unknown> };

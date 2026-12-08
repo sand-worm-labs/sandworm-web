@@ -353,7 +353,8 @@ export type DataSource =
   | { type: "duckdb"; data: DataSourceStatus }
   | { type: "sandwormcloud"; data: DataSourceStatus }
   | { type: "dune"; data: DataSourceStatus }
-  | { type: "coinbase"; data: DataSourceStatus };
+  | { type: "coinbase"; data: DataSourceStatus }
+  | { type: "snowflake"; data: DataSourceStatus };
 
 export type DataSourceType = DataSource["type"];
 

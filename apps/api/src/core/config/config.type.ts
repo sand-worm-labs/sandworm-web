@@ -12,6 +12,7 @@ import { AiServiceConfig } from '@/infrastructure/ai/config/ai-service-config.ty
 import { RedisConfig } from '@/infrastructure/redis/redis.config';
 import { TrinoConfig } from '@/infrastructure/datasource/dune/config/trino-config.type';
 import { CdpConfig } from '@/infrastructure/datasource/coinbase/config/cdp-config.type';
+import { SnowflakeConfig } from '@/infrastructure/datasource/snowflake/config/snowflake-config.type';
 import { EtherscanConfig } from '@/infrastructure/datasource/etherscan/config/etherscan-config.type';
 import { McpOauthConfig } from '@/features/mcp-oauth/config/mcp-oauth-config.type';
 import { OauthConfig } from '@/features/oauth/config/oauth-config.type';
@@ -32,6 +33,7 @@ export type AllConfigType = {
   openrouter: OpenRouterConfig
   trino: TrinoConfig
   cdp: CdpConfig
+  snowflake: SnowflakeConfig
   etherscan: EtherscanConfig
   mcpOauth: McpOauthConfig
   oauth: OauthConfig

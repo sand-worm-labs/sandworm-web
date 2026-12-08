@@ -37,6 +37,7 @@ import { WebsocketModule } from './infrastructure/websocket/websocket.module';
 import openrouterConfig from './infrastructure/openrouter/config/openrouter.config';
 import trinoConfig from './infrastructure/datasource/dune/config/trino.config';
 import cdpConfig from './infrastructure/datasource/coinbase/config/cdp.config';
+import snowflakeConfig from './infrastructure/datasource/snowflake/config/snowflake.config';
 import etherscanConfig from './infrastructure/datasource/etherscan/config/etherscan.config';
 import mcpOauthConfig from './features/mcp-oauth/config/mcp-oauth.config';
 import oauthConfig from './features/oauth/config/oauth.config';
@@ -56,6 +57,7 @@ const configModule = ConfigModule.forRoot({
     openrouterConfig,
     trinoConfig,
     cdpConfig,
+    snowflakeConfig,
     etherscanConfig,
     mcpOauthConfig,
     oauthConfig,

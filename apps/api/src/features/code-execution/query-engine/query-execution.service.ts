@@ -3,6 +3,7 @@ import { DuckDBQueryService } from './duckdb/duckdb-query.service';
 import { TrinoQueryService } from './trino/trino-query.service';
 import { PostgresQueryService } from './postgres/postgres-query.service';
 import { CdpQueryService } from './cdp/cdp-query.service';
+import { SnowflakeQueryService } from './snowflake/snowflake-query.service';
 import { PAID_PLAN_ERROR, PaidPlanService, proPlanMessage } from './paid-plan.service';
 import {
     RunQueryResult,
@@ -17,6 +18,7 @@ export class QueryExecutionService {
         private readonly trinoQueryService: TrinoQueryService,
         private readonly postgresQueryService: PostgresQueryService,
         private readonly cdpQueryService: CdpQueryService,
+        private readonly snowflakeQueryService: SnowflakeQueryService,
         private readonly paidPlanService: PaidPlanService,
     ) { }
 
@@ -25,7 +27,7 @@ export class QueryExecutionService {
         sessionId: string,
         queryId: string,
         dataframeName: string,
-        datasource: 'duckdb' | 'trino' | 'postgres' | 'cdp',
+        datasource: 'duckdb' | 'trino' | 'postgres' | 'cdp' | 'snowflake',
         sql: string,
         resultOptions: { pageSize: number; dashboardPageSize: number },
         onProgress: (result: SuccessRunQueryResult) => void,
@@ -71,6 +73,18 @@ export class QueryExecutionService {
 
         if (datasource === 'cdp') {
             return this.cdpQueryService.execute(
+                workspaceId,
+                sessionId,
+                queryId,
+                dataframeName,
+                sql,
+                resultOptions,
+                onProgress,
+            );
+        }
+
+        if (datasource === 'snowflake') {
+            return this.snowflakeQueryService.execute(
                 workspaceId,
                 sessionId,
                 queryId,

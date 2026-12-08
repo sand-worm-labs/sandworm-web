@@ -2,6 +2,7 @@ jest.mock('../duckdb/duckdb-query.service', () => ({ DuckDBQueryService: jest.fn
 jest.mock('../trino/trino-query.service', () => ({ TrinoQueryService: jest.fn() }));
 jest.mock('../postgres/postgres-query.service', () => ({ PostgresQueryService: jest.fn() }));
 jest.mock('../cdp/cdp-query.service', () => ({ CdpQueryService: jest.fn() }));
+jest.mock('../snowflake/snowflake-query.service', () => ({ SnowflakeQueryService: jest.fn() }));
 
 import { QueryExecutionService } from '../query-execution.service';
 
@@ -13,7 +14,8 @@ function makeService(paid: boolean, duneAllowed = paid) {
   const trino = engine();
   const postgres = engine();
   const cdp = engine();
-  const service = new QueryExecutionService(duckdb as any, trino as any, postgres as any, cdp as any, { isPaid: async () => paid, canUseDune: async () => duneAllowed } as any);
+  const snowflake = engine();
+  const service = new QueryExecutionService(duckdb as any, trino as any, postgres as any, cdp as any, snowflake as any, { isPaid: async () => paid, canUseDune: async () => duneAllowed } as any);
   const run = (datasource: 'duckdb' | 'trino' | 'postgres' | 'cdp') =>
     service.makeSQLQuery('w1', 's1', 'q1', 'df', datasource, 'select 1', { pageSize: 50, dashboardPageSize: 0 }, () => {}, null);
   return { run, duckdb, trino, postgres, cdp };

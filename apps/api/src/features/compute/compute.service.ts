@@ -70,6 +70,7 @@ export class ComputeService {
         duckdbQueryUsd: queryUsd.duckdb,
         sandwormCloudQueryUsd: queryUsd.postgres,
         coinbaseQueryUsd: queryUsd.cdp,
+        snowflakeQueryUsd: queryUsd.snowflake,
         duneQueryUsd: queryUsd.trino,
       },
     };

@@ -16,6 +16,7 @@ class EnvironmentVariablesValidator {
   @IsNumberString() @IsOptional() PRICE_QUERY_DUCKDB: string;
   @IsNumberString() @IsOptional() PRICE_QUERY_SANDWORM_CLOUD: string;
   @IsNumberString() @IsOptional() PRICE_QUERY_COINBASE: string;
+  @IsNumberString() @IsOptional() PRICE_QUERY_SNOWFLAKE: string;
   @IsNumberString() @IsOptional() PRICE_QUERY_DUNE: string;
   @IsString() @IsOptional() PAYMENT_TREASURY_ADDRESS: string;
   @IsNumberString() @IsOptional() PRICE_INDIVIDUAL_MONTH: string;
@@ -53,6 +54,7 @@ export default registerAs<ComputeConfig>('compute', () => {
       duckdb: usd('PRICE_QUERY_DUCKDB', 0.01),
       postgres: usd('PRICE_QUERY_SANDWORM_CLOUD', 0.2),
       cdp: usd('PRICE_QUERY_COINBASE', 0.5),
+      snowflake: usd('PRICE_QUERY_SNOWFLAKE', 0.05),
       trino: usd('PRICE_QUERY_DUNE', 1),
     },
     // USDC on Base

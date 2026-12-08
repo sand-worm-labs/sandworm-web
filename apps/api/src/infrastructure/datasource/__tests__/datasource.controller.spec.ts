@@ -11,6 +11,10 @@ function makeController(paid = true, duneAllowed = paid) {
     getDataSource: jest.fn().mockReturnValue({ type: 'coinbase', data: { id: DataSourceId.coinbase, name: 'Coinbase' } }),
     ping: jest.fn(),
   } as any;
+  const snowflakeDataSourceService = {
+    getDataSource: jest.fn().mockReturnValue({ type: 'snowflake', data: { id: DataSourceId.snowflake, name: 'Snowflake' } }),
+    ping: jest.fn(),
+  } as any;
 
   const controller = new DataSourcesController(
     queryService,
@@ -18,6 +22,7 @@ function makeController(paid = true, duneAllowed = paid) {
     duckdbDataSourceService,
     duneDataSourceService,
     coinbaseDataSourceService,
+    snowflakeDataSourceService,
     { status: jest.fn() } as any,
     { isPaid: jest.fn().mockResolvedValue(paid), canUseDune: jest.fn().mockResolvedValue(duneAllowed) } as any,
   );
@@ -37,7 +42,7 @@ describe('DataSourcesController', () => {
 
       const result = await controller.listDataSources(WORKSPACE_ID);
 
-      expect(result).toEqual([{ type: 'duckdb' }, { type: 'sandworm-cloud' }, { type: 'dune' }, expect.objectContaining({ type: 'coinbase' })]);
+      expect(result).toEqual([{ type: 'duckdb' }, { type: 'sandworm-cloud' }, { type: 'dune' }, expect.objectContaining({ type: 'coinbase' }), expect.objectContaining({ type: 'snowflake' })]);
       expect(duckdbDataSourceService.getDataSource).toHaveBeenCalledWith(WORKSPACE_ID);
       expect(dataSourceService.getDataSource).toHaveBeenCalledWith(WORKSPACE_ID);
       expect(duneDataSourceService.getDataSource).toHaveBeenCalledWith(WORKSPACE_ID);

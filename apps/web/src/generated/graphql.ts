@@ -1420,6 +1420,7 @@ export type RunPrices = {
   /** A minute of Python, billed by the second */
   pythonPerMinuteUsd: Scalars['Float']['output'];
   sandwormCloudQueryUsd: Scalars['Float']['output'];
+  snowflakeQueryUsd: Scalars['Float']['output'];
 };
 
 export type SandwormFile = {
@@ -2261,7 +2262,7 @@ export type GetWorkspaceComputeQueryVariables = Exact<{
 }>;
 
 
-export type GetWorkspaceComputeQuery = { __typename?: 'Query', workspaceCompute: { __typename?: 'ComputeBalance', baseUsd?: number | null, baseSpentUsd: number, allowanceUsd?: number | null, spentUsd: number, computeUsd: number, aiUsd: number, resetsAt: any, prices: { __typename?: 'RunPrices', pythonPerMinuteUsd: number, duckdbQueryUsd: number, sandwormCloudQueryUsd: number, coinbaseQueryUsd: number, duneQueryUsd: number } } };
+export type GetWorkspaceComputeQuery = { __typename?: 'Query', workspaceCompute: { __typename?: 'ComputeBalance', baseUsd?: number | null, baseSpentUsd: number, allowanceUsd?: number | null, spentUsd: number, computeUsd: number, aiUsd: number, resetsAt: any, prices: { __typename?: 'RunPrices', pythonPerMinuteUsd: number, duckdbQueryUsd: number, sandwormCloudQueryUsd: number, coinbaseQueryUsd: number, snowflakeQueryUsd: number, duneQueryUsd: number } } };
 
 export type ForkDocumentMutationVariables = Exact<{
   input: ForkDocumentInput;
@@ -5576,6 +5577,7 @@ export const GetWorkspaceComputeDocument = gql`
       duckdbQueryUsd
       sandwormCloudQueryUsd
       coinbaseQueryUsd
+      snowflakeQueryUsd
       duneQueryUsd
     }
   }

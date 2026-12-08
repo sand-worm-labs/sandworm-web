@@ -11,6 +11,7 @@ import { SandwormCloudQueryService } from './sandworm-cloud/sandworm-cloud-query
 import { DuckDBDataSourceService } from './duck-db/duckdb-datasource.service';
 import { DuneDataSourceService } from './dune/dune-datasource.service';
 import { CoinbaseDataSourceService } from './coinbase/coinbase-datasource.service';
+import { SnowflakeDataSourceService } from './snowflake/snowflake-datasource.service';
 import { ChainSqlService } from './chain-sql.service';
 import { PAID_PLAN_ERROR, PaidPlanService, proPlanMessage } from '@/features/code-execution/query-engine/paid-plan.service';
 
@@ -36,6 +37,7 @@ export class DataSourcesController {
         private readonly duckdbDataSourceService: DuckDBDataSourceService,
         private readonly duneDataSourceService: DuneDataSourceService,
         private readonly coinbaseDataSourceService: CoinbaseDataSourceService,
+        private readonly snowflakeDataSourceService: SnowflakeDataSourceService,
         private readonly chainSqlService: ChainSqlService,
         private readonly paidPlanService: PaidPlanService,
     ) {}
@@ -48,6 +50,7 @@ export class DataSourcesController {
             this.dataSourceService.getDataSource(workspaceId),
             (await this.paidPlanService.canUseDune(workspaceId)) ? dune : locked(dune),
             this.coinbaseDataSourceService.getDataSource(workspaceId),
+            this.snowflakeDataSourceService.getDataSource(workspaceId),
         ];
     }
 
@@ -92,6 +95,7 @@ export class DataSourcesController {
         }
         if (dataSourceId === DataSourceId.dune) return this.duneDataSourceService.ping();
         if (dataSourceId === DataSourceId.coinbase) return this.coinbaseDataSourceService.ping();
+        if (dataSourceId === DataSourceId.snowflake) return this.snowflakeDataSourceService.ping();
         return this.dataSourceService.ping();
     }
 
@@ -99,6 +103,7 @@ export class DataSourcesController {
         if (dataSourceId === DataSourceId.sandwormCloud) return this.dataSourceService.getDataSource(workspaceId);
         if (dataSourceId === DataSourceId.dune) return this.duneDataSourceService.getDataSource(workspaceId);
         if (dataSourceId === DataSourceId.coinbase) return this.coinbaseDataSourceService.getDataSource(workspaceId);
+        if (dataSourceId === DataSourceId.snowflake) return this.snowflakeDataSourceService.getDataSource(workspaceId);
         throw new ForbiddenException('Unknown datasource');
     }
 

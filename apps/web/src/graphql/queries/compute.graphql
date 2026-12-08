@@ -12,6 +12,7 @@ query GetWorkspaceCompute($workspaceId: String!) {
       duckdbQueryUsd
       sandwormCloudQueryUsd
       coinbaseQueryUsd
+      snowflakeQueryUsd
       duneQueryUsd
     }
   }

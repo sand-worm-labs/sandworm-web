@@ -289,6 +289,7 @@ type RunPrices {
   duckdbQueryUsd: Float!
   sandwormCloudQueryUsd: Float!
   coinbaseQueryUsd: Float!
+  snowflakeQueryUsd: Float!
   duneQueryUsd: Float!
 }
 

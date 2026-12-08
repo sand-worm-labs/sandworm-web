@@ -9,6 +9,7 @@ export class RunPrices {
   @Field(() => Float) duckdbQueryUsd!: number;
   @Field(() => Float) sandwormCloudQueryUsd!: number;
   @Field(() => Float) coinbaseQueryUsd!: number;
+  @Field(() => Float) snowflakeQueryUsd!: number;
   @Field(() => Float) duneQueryUsd!: number;
 }
 
