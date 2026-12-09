@@ -5,6 +5,7 @@ import Footer from '../components/Footer.astro';
 import StocksHero from '../components/stocks/StocksHero.astro';
 import StocksFeatures from '../components/stocks/StocksFeatures.astro';
 import StocksSteps from '../components/stocks/StocksSteps.astro';
+import StocksMcp from '../components/stocks/StocksMcp.astro';
 import StocksFaq from '../components/stocks/StocksFaq.astro';
 import '../styles/global.css'
 
@@ -21,6 +22,7 @@ const stocksUrl = import.meta.env.PUBLIC_STOCKS_URL ?? 'http://localhost:3001';
 		<StocksHero stocksUrl={stocksUrl} />
 		<StocksFeatures />
 		<StocksSteps stocksUrl={stocksUrl} />
+		<StocksMcp />
 		<StocksFaq />
 	</main>
 	<Footer />
