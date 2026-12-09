@@ -1,6 +1,6 @@
 // PM2 on the current production server: pm2 start ecosystem.config.js, from a
-// built checkout (pnpm install, then turbo build api, web, landing and mcp).
-// The ai service runs in Docker, not here. Coolify (deployment/coolify) replaces this.
+// built checkout (pnpm install, then turbo build api, web, landing, mcp and agent).
+// Coolify (deployment/coolify) replaces this.
 const app = dir => `${__dirname}/apps/${dir}`;
 const common = { env: { NODE_ENV: 'production' }, restart_delay: 3000 };
 
@@ -19,5 +19,6 @@ module.exports = {
     },
     // Through pnpm, not dist/index.js: mcp reads its .env only via the --env-file flag in its start script.
     { ...common, name: 'mcp', script: 'pnpm', args: 'run start', interpreter: 'none', cwd: app('mcp'), max_memory_restart: '512M' },
+    { ...common, name: 'agent', script: 'pnpm', args: 'run start', interpreter: 'none', cwd: app('agent'), max_memory_restart: '512M' },
   ],
 };

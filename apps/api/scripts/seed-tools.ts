@@ -1,5 +1,5 @@
 // One-time migration: bulk-inserts the power tool catalog union (curated
-// frontend definitions + apps/ai/src/example_tools/example.csv) into the
+// frontend definitions + the example tool CSV) into the
 // `tool` table. Truncates any existing rows first — this is dev seed data,
 // trivially regenerable from its two sources, not user-authored.
 //

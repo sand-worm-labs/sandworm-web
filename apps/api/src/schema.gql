@@ -1079,6 +1079,7 @@ input FavoritePublicDocumentInput {
 input PublishDocumentMetaInput {
   description: String
   tags: [String!]
+  digDeeper: [String!]
 }
 
 enum PaymentPurpose {

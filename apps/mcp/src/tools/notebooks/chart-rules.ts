@@ -2,7 +2,7 @@
 // community opens a shared notebook from a phone, and a chart that only reads on
 // a desktop is a broken chart. One text, used in the server instructions (on for
 // every client) and in the cell tool descriptions (read when a cell is written).
-// The in-product AI service carries the same rule: apps/ai block_action/prompts.py.
+// The in-product agent (apps/agent) gets it from the server instructions too.
 export const CHART_RESPONSIVE_RULES = [
   'Charts and visualizations must read well on a phone, about 390px wide, before anything else. When a rule here conflicts with density, extra series, decoration or how it looks on a desktop, the phone wins.',
   'Draw every Plotly chart with `from sandworm_theme import chart` and `chart(fig, title="The finding, under 60 characters", source="Source: ...")` instead of `fig.show()`: it puts the title and legend above the chart as page text that wraps on any screen, and the source under it. Never leave a title or legend inside the figure. Heatmaps, density and contour charts take the theme\'s pink-to-plum colour scale on their own: never pass `colorscale`, `color_continuous_scale` or a named Plotly scale (Plotly\'s default, navy to yellow, looks wrong).',
@@ -25,7 +25,7 @@ export const DATA_AND_DASHBOARD_RULES = [
 // What a notebook is built from. The theme ships the pieces below, so a notebook never writes its own HTML cards,
 // chart switcher or table script: those copies drift from the theme and have shipped hand-picked colours, labels that
 // flip in and out of bars, and cards that touch the tile edge. Same homes as the rules above (server instructions and
-// the cell tool guidance); the in-product AI carries the same rule in apps/ai prompt_rules.py.
+// the cell tool guidance), which the in-product agent reads like any client.
 export const COMPONENT_RULES = [
   'Never hard-code colours on a chart: no hex codes, `marker_color`, `colorway` or colour scale, and never red or green, even for gain and loss. Name every series and let the theme colour it; split in vs out or gain vs loss into two named traces. `POS` and `NEG` colour the text of a figure card only.',
   'Build cards, switchable charts and searchable tables from `sandworm_theme`, not from HTML or JavaScript you write yourself. A row of findings is `show(card_grid(finding(kicker, big, head, detail, verdict), ...))`; a wallet, token or protocol is `profile_card(title, big, chip=, sub=, verdict=, meters=[meter(label, share, text)], facts=[fact(label, value)])` inside `card_grid`; `card_grid` carries the padding, so cards never touch the tile edge.',

@@ -10,7 +10,7 @@ import { In, Repository } from 'typeorm';
 
 // Fetched live over HTTP on every boot rather than vendored on disk (no git
 // submodule, no local copy) — sand-worm-labs/tools is the single source of
-// truth. Mirrors apps/ai's seed_tools.py. One request for the whole catalog,
+// truth. One request for the whole catalog,
 // parsed entirely in memory.
 const CATALOG_TARBALL_URL = 'https://codeload.github.com/sand-worm-labs/tools/tar.gz/refs/heads/main';
 

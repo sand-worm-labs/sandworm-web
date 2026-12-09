@@ -1,5 +1,5 @@
 // Mirrors the Claude-Messages-API-style envelope now constructed by the AI
-// sidecar (apps/ai/src/util/stream_events.py) — Node just relays these.
+// agent (apps/agent/src/events.ts) — Node just relays these.
 // 'intent_classified' / 'intent_parsed' are legacy status pings the sidecar
 // still publishes raw; they're not part of the envelope and stay unhandled here.
 export type AiJobEventType =

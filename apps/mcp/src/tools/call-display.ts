@@ -1,5 +1,5 @@
 // How a tool call is shown in the notebook's chat. The API turns these into
-// the stream events the AI sidecar emits, so an MCP session reads like an AI turn.
+// the stream events the agent (apps/agent) emits, so an MCP session reads like an AI turn.
 export type Display =
   | { kind: 'thinking'; text: string }
   | {
@@ -83,7 +83,6 @@ function blockRows(toolName: string, args: Args, result: Result): Display[] {
 function planStep(args: Args): string {
   const blocks = Array.isArray(args.blocks) ? (args.blocks as { type?: string; title?: string }[]) : [];
   if (!blocks.length) return `Researching data for: ${str(args.goal)}`;
-  // Same wording as the sidecar's planning step (apps/ai/src/services/pipeline/service.py).
   return `Planning ${blocks.length} block(s): ${blocks.map(b => `${b.type}: ${b.title}`).join(', ')}`;
 }
 
