@@ -7,3 +7,14 @@ export const socialLinks: SocialLink[] = [
   { name: "Discord", icon: FaDiscord, href: "https://discord.gg/pftQtpcjK2" },
   { name: "Twitter", icon: FaTwitter, href: "https://x.com/sandwormlab" },
 ];
+
+// Where people reach us when something goes wrong (a payment, a plan, credits)
+export const supportContacts = [
+  {
+    label: "Email sandwormlabs@gmail.com",
+    href: "mailto:sandwormlabs@gmail.com",
+  },
+  { label: "Telegram @ceeriil", href: "https://t.me/ceeriil" },
+  { label: "Telegram @devdanhiel", href: "https://t.me/devdanhiel" },
+  { label: "Discord", href: "https://discord.gg/pftQtpcjK2" },
+];

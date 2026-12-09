@@ -26,7 +26,7 @@ describe('toolCallEvents', () => {
     ]);
   });
 
-  it('shows a plan as the thinking block the AI sidecar emits', () => {
+  it('shows a plan as the thinking block the agent emits', () => {
     const [, start, delta, stop] = toolCallEvents({
       ...call,
       toolName: 'plan_notebook',

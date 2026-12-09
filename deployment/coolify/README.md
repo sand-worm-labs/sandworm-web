@@ -8,8 +8,7 @@ and Uptime Kuma watching it, and restic backing it up offsite.
 deployment/coolify/
   server/bootstrap.sh        fresh Ubuntu → Coolify host (firewall, swap, Coolify, restic)
   server/restic/             nightly backup + restore, systemd timer
-  docker/node.Dockerfile     api, web, landing, mcp (one recipe, APP build arg)
-  docker/ai.Dockerfile       the AI service (apps/ai submodule)
+  docker/node.Dockerfile     api, web, landing, mcp, agent (one recipe, APP build arg)
   stack/docker-compose.yml   the product: apps, data, Traefik routing, migrations
   stack/.env.example         every setting the stack reads
   deploy.sh                  settings → Coolify + GitHub, then build and deploy
@@ -77,8 +76,7 @@ Settings and secrets live in Coolify and in GitHub environments, never in git.
    `~/.config/sandworm/coolify-staging.env` on your machine (see `deploy.sh`'s
    header). In GitHub, create the `staging` environment (Settings > Environments)
    with variables `COOLIFY_URL`, `COOLIFY_RESOURCE_UUID` and secret
-   `COOLIFY_TOKEN`, so CI can deploy; plus repository secret `SUBMODULES_TOKEN`
-   if `apps/ai` is private.
+   `COOLIFY_TOKEN`, so CI can deploy.
 9. **Settings.** You don't write env files by hand: `deploy.sh` makes them from
    your root `sandworm-*.env` files and works out every domain-based value.
    ```bash

@@ -2,8 +2,7 @@ import type * as Y from "yjs";
 import React, { useCallback } from "react";
 import { PiStop, PiCircleNotch, PiPlayFill } from "react-icons/pi";
 import type { ExecutionQueue } from "@sandworm/editor";
-import { getBlocks } from "@sandworm/editor";
-import { isExecutionStatusLoading } from "@sandworm/editor";
+import { getBlocks, isExecutionStatusLoading } from "@sandworm/editor";
 import clsx from "clsx";
 
 import { tintPillDarkClassName } from "@/styles/interactive";
@@ -74,7 +73,8 @@ export default function RunAllV2(props: Props) {
   return (
     <>
       <UpgradePlanModal
-        visible={gate.message !== null}
+        visible={gate.visible}
+        outOfCredits={gate.outOfCredits}
         onHide={gate.onHide}
         message={gate.message ?? ""}
         workspaceId={props.workspaceId}

@@ -25,17 +25,17 @@ const faqs = [
   {
     question: "Is Sandworm free to use?",
     answer:
-      "Yes. Start a free Trial from this page for full product access while Sandworm is in public beta. Upgrade to Pro once your team needs more notebooks, storage or scheduled runs.",
+      "Yes. Every workspace gets free credits each month to run notebooks and use AI. Upgrade to Individual or Team for more credits, Dune and scheduled runs.",
   },
   {
-    question: "What are AI credits?",
+    question: "What are credits?",
     answer:
-      "AI credits meter usage of the AI assistant and AI-powered blocks (SQL, Python and Markdown generation), which run through OpenRouter under the hood. Each plan includes a monthly credit allowance shown on this page.",
+      "Credits are dollars. One monthly balance pays for running notebooks (Python by the minute, queries per run) and for AI. Each plan's price comes back as that month's credits; Settings → Credits shows what is left and what each action costs.",
   },
   {
-    question: "What happens if I run out of AI credits?",
+    question: "What happens if I run out of credits?",
     answer:
-      "AI-powered blocks pause until your credits reset next cycle. You can also add your own AI provider key from Workspace Settings → Account to keep generating without waiting.",
+      "Runs and AI pause until your credits reset on the 1st. You can buy more in USDC on Base from Settings → Credits, or from the prompt that opens when a run is paused.",
   },
   {
     question: "How do scheduled notebook runs work?",
@@ -48,9 +48,9 @@ const faqs = [
       "Storage covers every file and image uploaded to a notebook's upload block. It's shared across the whole workspace rather than per notebook, and usage drops when files are removed.",
   },
   {
-    question: "Can I change or cancel my plan?",
+    question: "How do I pay, and can I cancel?",
     answer:
-      "Workspace owners can start the trial and upgrade to Pro from this page. To downgrade, cancel or change a plan, message us on Discord and we'll adjust your workspace directly.",
+      "Plans are prepaid in USDC on Base, for a month or a year, and do not renew by themselves: pay again before the end to keep yours, or let it run out to go back to free. For Enterprise or anything else, message us on Discord.",
   },
 ];
 

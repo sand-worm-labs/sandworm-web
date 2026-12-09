@@ -18,6 +18,21 @@ export class PythonQueryRunnerService {
         private readonly jupyter: JupyterService,
     ) { }
 
+    // Loads a finished query's parquet into the kernel under the cell's
+    // dataframe name; shared by every engine that writes query-<id>.parquet.gzip.
+    buildLoadDataframeCode(queryId: string, dataframeName: string): string {
+        return `
+import pandas as pd, time
+
+for _ in range(3):
+    try:
+        ${dataframeName} = pd.read_parquet("/home/sandwormuser/.sandworm/query-${queryId}.parquet.gzip")
+        break
+    except:
+        time.sleep(1)
+`;
+    }
+
     async runQuery(
         workspaceId: string,
         sessionId: string,

@@ -7,12 +7,17 @@ function makeController(paid = true, duneAllowed = paid) {
   const dataSourceService = { getDataSource: jest.fn(), ping: jest.fn() } as any;
   const duckdbDataSourceService = { getDataSource: jest.fn(), ping: jest.fn() } as any;
   const duneDataSourceService = { getDataSource: jest.fn(), ping: jest.fn() } as any;
+  const coinbaseDataSourceService = {
+    getDataSource: jest.fn().mockReturnValue({ type: 'coinbase', data: { id: DataSourceId.coinbase, name: 'Coinbase' } }),
+    ping: jest.fn(),
+  } as any;
 
   const controller = new DataSourcesController(
     queryService,
     dataSourceService,
     duckdbDataSourceService,
     duneDataSourceService,
+    coinbaseDataSourceService,
     { status: jest.fn() } as any,
     { isPaid: jest.fn().mockResolvedValue(paid), canUseDune: jest.fn().mockResolvedValue(duneAllowed) } as any,
   );
@@ -32,7 +37,7 @@ describe('DataSourcesController', () => {
 
       const result = await controller.listDataSources(WORKSPACE_ID);
 
-      expect(result).toEqual([{ type: 'duckdb' }, { type: 'sandworm-cloud' }, { type: 'dune' }]);
+      expect(result).toEqual([{ type: 'duckdb' }, { type: 'sandworm-cloud' }, { type: 'dune' }, expect.objectContaining({ type: 'coinbase' })]);
       expect(duckdbDataSourceService.getDataSource).toHaveBeenCalledWith(WORKSPACE_ID);
       expect(dataSourceService.getDataSource).toHaveBeenCalledWith(WORKSPACE_ID);
       expect(duneDataSourceService.getDataSource).toHaveBeenCalledWith(WORKSPACE_ID);
@@ -137,18 +142,18 @@ describe('DataSourcesController', () => {
     const dune = { type: 'dune', data: { id: DataSourceId.dune, name: 'Dune', connStatus: 'checking', connError: null } };
     const cloud = { type: 'sandwormcloud', data: { id: DataSourceId.sandwormCloud, name: 'Sandworm Cloud', connStatus: 'online', connError: null } };
 
-    it('lists Dune and Sandworm Cloud as off, and leaves DuckDB alone', async () => {
+    it('lists only Dune as off on the free plan', async () => {
       const { controller, dataSourceService, duckdbDataSourceService, duneDataSourceService } = makeController(false);
       duckdbDataSourceService.getDataSource.mockReturnValue({ type: 'duckdb' });
       dataSourceService.getDataSource.mockReturnValue(cloud);
       duneDataSourceService.getDataSource.mockReturnValue(dune);
 
-      const [duckdb, lockedCloud, lockedDune] = (await controller.listDataSources(WORKSPACE_ID)) as any[];
+      const [duckdb, freeCloud, lockedDune, coinbase] = (await controller.listDataSources(WORKSPACE_ID)) as any[];
 
       expect(duckdb).toEqual({ type: 'duckdb' });
-      for (const source of [lockedCloud, lockedDune]) {
-        expect(source.data).toMatchObject({ disabled: true, connStatus: 'offline', connError: { name: 'PaidPlanRequired' } });
-      }
+      expect(freeCloud).toEqual(cloud);
+      expect(coinbase.data.disabled).toBeUndefined();
+      expect(lockedDune.data).toMatchObject({ disabled: true, connStatus: 'offline', connError: { name: 'PaidPlanRequired' } });
       expect(lockedDune.data.connError.message).toContain('Dune needs the Pro plan');
     });
 
@@ -164,11 +169,11 @@ describe('DataSourcesController', () => {
       expect(lockedDune.data).toMatchObject({ disabled: true, connStatus: 'offline', connError: { name: 'PaidPlanRequired' } });
     });
 
-    it('refuses the Sandworm Cloud schema', async () => {
+    it('serves the Sandworm Cloud schema on the free plan', async () => {
       const { controller, queryService } = makeController(false);
 
-      await expect(controller.getSchema(WORKSPACE_ID, DataSourceId.sandwormCloud)).rejects.toThrow(ForbiddenException);
-      expect(queryService.getSchema).not.toHaveBeenCalled();
+      await controller.getSchema(WORKSPACE_ID, DataSourceId.sandwormCloud);
+      expect(queryService.getSchema).toHaveBeenCalled();
     });
 
     it('answers a ping as offline without reaching the source', async () => {

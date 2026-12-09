@@ -71,6 +71,21 @@ test('publish_notebook replaces the unlisted link on newLink, and carries the de
   });
 });
 
+test('publish_notebook sends the dig deeper questions and says what was kept', async () => {
+  requests.length = 0;
+  const questions = ['Who ran the Bybit exploit?', 'Where did the stolen ETH go?'];
+  doc = { ...docWith('PUBLIC', 'bybit-hack-12345678'), digDeeper: questions };
+
+  const result = JSON.parse((await call({ digDeeper: questions })).content[0]!.text);
+
+  assert.deepEqual(requests[0]!.variables.meta, { digDeeper: questions });
+  assert.deepEqual(result.digDeeper, questions);
+});
+
+test('publish_notebook takes three dig deeper questions at most', async () => {
+  await assert.rejects(call({ digDeeper: ['a', 'b', 'c', 'd'] }));
+});
+
 test('publish_notebook refuses newLink for a public notebook instead of ignoring it', async () => {
   requests.length = 0;
   const result = await call({ newLink: true });

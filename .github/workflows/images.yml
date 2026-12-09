@@ -8,7 +8,6 @@
 #   variables: NEXT_PUBLIC_* and PUBLIC_APP_URL (baked into web and landing)
 #              COOLIFY_URL, COOLIFY_RESOURCE_UUID (the stack's resource in Coolify)
 #   secrets:   COOLIFY_TOKEN (Coolify > Keys & Tokens, with deploy permission)
-# Repository secret SUBMODULES_TOKEN is needed only if apps/ai is private.
 
 name: images
 
@@ -49,13 +48,10 @@ jobs:
           - { name: web, app: "@sandworm/web", dir: apps/web, context: ., file: deployment/coolify/docker/node.Dockerfile }
           - { name: landing, app: "@sandworm/landing-page", dir: apps/landing-page, context: ., file: deployment/coolify/docker/node.Dockerfile }
           - { name: mcp, app: "@sandworm/mcp", dir: apps/mcp, context: ., file: deployment/coolify/docker/node.Dockerfile }
-          - { name: ai, context: apps/ai, file: deployment/coolify/docker/ai.Dockerfile }
+          - { name: agent, app: "@sandworm/agent", dir: apps/agent, context: ., file: deployment/coolify/docker/node.Dockerfile }
           - { name: jupyter, context: apps/jupyter, file: apps/jupyter/Dockerfile }
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: ${{ matrix.name == 'ai' }}
-          token: ${{ secrets.SUBMODULES_TOKEN || github.token }}
 
       - uses: docker/setup-buildx-action@v3
 

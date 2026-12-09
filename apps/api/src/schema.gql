@@ -103,6 +103,11 @@ type Document {
   description: String
   tags: [String!]!
 
+  """
+  Investigations a reader is offered next ("Dig deeper"), written when it is published
+  """
+  digDeeper: [String!]!
+
   """Showcase metadata, when the notebook is part of the Showcase"""
   showcase: JSON
   visibility: DocumentVisibility!
@@ -175,6 +180,7 @@ type Workspace {
   plan: WorkspacePlan!
   ownerId: String!
   assistantModel: String!
+  isPersonal: Boolean!
   users: [User!]!
   owner: User!
   documents: [Document!]!
@@ -203,6 +209,26 @@ type WorkspaceInvitationInfo {
   role: String!
 }
 
+type WorkspaceMember {
+  userId: String!
+  role: String!
+  requestedRole: String
+  user: User
+  workspaceName: String
+  workspaceId: String
+  joinedAt: DateTime
+}
+
+type WorkspaceInfo {
+  id: String!
+  name: String!
+  icon: String!
+  ownerId: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  role: String!
+}
+
 type Environment {
   id: String!
   workspaceId: String!
@@ -226,26 +252,6 @@ type EnvironmentVariable {
   value: String!
   workspaceId: String!
   updatedAt: DateTime!
-}
-
-type WorkspaceMember {
-  userId: String!
-  role: String!
-  requestedRole: String
-  user: User
-  workspaceName: String
-  workspaceId: String
-  joinedAt: DateTime
-}
-
-type WorkspaceInfo {
-  id: String!
-  name: String!
-  icon: String!
-  ownerId: String!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  role: String!
 }
 
 type OpenRouterModel {
@@ -275,6 +281,49 @@ type ContractEvent {
 type ContractAbi {
   functions: [ContractFunction!]!
   events: [ContractEvent!]!
+}
+
+type RunPrices {
+  """A minute of Python, billed by the second"""
+  pythonPerMinuteUsd: Float!
+  duckdbQueryUsd: Float!
+  sandwormCloudQueryUsd: Float!
+  coinbaseQueryUsd: Float!
+  duneQueryUsd: Float!
+}
+
+type ComputeBalance {
+  """Base credits a month, for Python and DuckDB only; null is no limit"""
+  baseUsd: Float
+
+  """Base credits spent this month"""
+  baseSpentUsd: Float!
+
+  """Paid credits (US dollars) this month, for everything; null is no limit"""
+  allowanceUsd: Float
+
+  """Paid credits spent this month, on runs and AI"""
+  spentUsd: Float!
+
+  """Paid credits spent on notebook runs"""
+  computeUsd: Float!
+
+  """Spent on AI"""
+  aiUsd: Float!
+
+  """When the month, and so the credits, start again"""
+  resetsAt: DateTime!
+  prices: RunPrices!
+}
+
+type CryptoPaymentInfo {
+  """False until a treasury address is set"""
+  enabled: Boolean!
+  treasuryAddress: String
+  individualMonthUsd: Float!
+  individualYearUsd: Float!
+  teamMonthUsd: Float!
+  teamYearUsd: Float!
 }
 
 type AiResult {
@@ -445,6 +494,11 @@ type Query {
   """Get user workspace info with role"""
   getUserWorkspaceInfo: WorkspaceInfo!
 
+  """
+  The signed-in user's personal workspace: the one they were given first and own alone
+  """
+  getPersonalWorkspace: Workspace!
+
   """Get workspace members"""
   getWorkspaceMembers(workspaceId: String!): [WorkspaceMember!]!
 
@@ -522,6 +576,12 @@ type Query {
   Get the base64-encoded Yjs state of a published document by its public slug (unauthenticated)
   """
   getPublishedDocumentState(slug: String!): String!
+
+  """A workspace's credits this month, spent on runs and AI"""
+  workspaceCompute(workspaceId: String!): ComputeBalance!
+
+  """Where to send USDC, and what Pro costs"""
+  cryptoPayment: CryptoPaymentInfo!
 
   """
   Get the full power tool catalog (SQL/Python analytics tools available to the notebook)
@@ -761,6 +821,17 @@ type Mutation {
   Let any authenticated user with the link view this document read-only, without publishing it to the community
   """
   setDocumentLinkVisibility(workspaceId: String!, documentId: String!): Document!
+
+  """
+  Counts a USDC payment once it is on chain: Pro for a month or a year, or credits for this month
+  """
+  confirmCryptoPayment(
+    workspaceId: String!
+
+    """What Base Pay's pay() returned"""
+    paymentId: String!
+    purpose: PaymentPurpose!
+  ): ComputeBalance!
 
   """Create a new reusable component"""
   createComponent(workspaceId: String!, input: CreateReusableComponentInput!): ReusableComponent!
@@ -1008,6 +1079,15 @@ input FavoritePublicDocumentInput {
 input PublishDocumentMetaInput {
   description: String
   tags: [String!]
+  digDeeper: [String!]
+}
+
+enum PaymentPurpose {
+  individual_month
+  individual_year
+  team_month
+  team_year
+  credits
 }
 
 input CreateReusableComponentInput {

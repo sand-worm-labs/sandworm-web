@@ -132,7 +132,7 @@ services:
       APP_PORT: "8003"
       JUPYTER_HOST: jupyter
       JUPYTER_PORT: "8888"
-      AI_SERVICE_URL: http://ai:8000
+      AI_SERVICE_URL: http://agent:8000
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -284,18 +284,20 @@ services:
       traefik.http.routers.sandworm-landing.middlewares: sandworm-down
       traefik.http.services.sandworm-landing.loadbalancer.server.port: "4321"
 
-  ai:
+  agent:
     <<: *pull
-    image: ghcr.io/sand-worm-labs/sandworm-ai:${IMAGE_TAG:?}
+    image: ghcr.io/sand-worm-labs/sandworm-agent:${IMAGE_TAG:?}
+    working_dir: /repo/apps/agent
+    command: ["node", "dist/index.js"]
     env_file: .env
     environment:
-      NEST_BASE_URL: http://api:8003
+      NODE_ENV: production
+      PORT: "8000"
       REDIS_URL: redis://redis:6379
       QDRANT_URL: http://qdrant:6333
-      # Chat is a tool loop over the MCP server.
+      # The in-app AI: chat, cell edits and renames, all through the MCP server as the user.
       MCP_URL: http://mcp:6789/mcp
       AI_HANDSHAKE_TOKEN: ${AI_HANDSHAKE_TOKEN:?}
-      OPENROUTER_EMBEDDING_KEY: ${OPENROUTER_EMBEDDING_KEY:?}
     depends_on:
       redis:
         condition: service_healthy

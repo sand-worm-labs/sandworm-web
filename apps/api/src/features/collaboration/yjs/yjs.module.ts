@@ -22,6 +22,7 @@ import { BlockExecutorModule } from '@/features/block-executor/block-executor.mo
 import { DocumentExecutorService } from './executor/document-executor.service'
 import { YjsDocumentController } from './yjs.controller'
 
+import { ComputeModule } from '@/features/compute/compute.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature(
@@ -38,6 +39,7 @@ import { YjsDocumentController } from './yjs.controller'
     AuthModule,
     LockModule,
     PubSubModule,
+    ComputeModule,
     BlockExecutorModule
   ],
   controllers: [YjsDocumentController],

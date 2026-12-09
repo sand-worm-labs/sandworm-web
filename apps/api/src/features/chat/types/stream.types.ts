@@ -8,8 +8,8 @@ export type ContentDelta =
   | { type: 'block_action_delta'; action: 'ran'; block_id: string; block_type: string; block_title: string; content?: string }
   | { type: 'text_delta'; text: string };
 
-// The full envelope, as constructed by the AI sidecar
-// (apps/ai/src/util/stream_events.py) and relayed verbatim by chat.service.ts.
+// The full envelope, as constructed by the agent
+// (apps/agent/src/events.ts) and relayed verbatim by chat.service.ts.
 export type AiStreamEvent =
   | { type: 'message_start'; message: { id: string; chat_id: string } }
   | { type: 'content_block_start'; index: number; content_block: ContentBlock }

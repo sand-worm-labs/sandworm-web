@@ -1,3 +1,0 @@
-[submodule "apps/ai"]
-	path = apps/ai
-	url = https://github.com/sand-worm-labs/sandworm-ai-service

@@ -19,6 +19,7 @@ import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { SEARCH_INDEX_STALE_EVENT } from '@/features/search/search.events';
 import { DataSource, FindOptionsWhere, In, IsNull, Repository } from 'typeorm';
 import { YjsDocumentService } from "@/features/collaboration/yjs/yjs-document.service"
+import { DigDeeperService } from "./dig-deeper.service"
 import {
   CreateDocumentInput,
   DeleteDocumentInput,
@@ -55,6 +56,7 @@ export class DocumentService {
     @Inject(forwardRef(() => WorkspaceMembershipService))
     private readonly workspaceMembershipService: WorkspaceMembershipService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly digDeeper: DigDeeperService,
   ) { }
 
   // What the app's search shows changed (a notebook went public or private, was deleted,
@@ -521,6 +523,14 @@ export class DocumentService {
 
     await this.documentRepository.save(document);
 
+    // Written by the model only when the publisher gave none, in the background:
+    // publishing never waits on the model, nor fails with it
+    if (meta?.digDeeper === undefined) {
+      this.digDeeper.write(documentId, workspaceId).catch(err =>
+        this.logger.warn(`Dig deeper questions not written for ${documentId}: ${err instanceof Error ? err.message : err}`),
+      );
+    }
+
     const result = Document.fromEntity(document);
     await this.documentTreeService.emitDocumentUpdate(workspaceId, result);
     this.searchIndexIsStale();
@@ -536,6 +546,9 @@ export class DocumentService {
     }
     if (meta?.tags !== undefined) {
       document.tags = meta.tags;
+    }
+    if (meta?.digDeeper !== undefined) {
+      document.digDeeper = meta.digDeeper.map(q => q.trim()).filter(Boolean).slice(0, 3);
     }
   }
 

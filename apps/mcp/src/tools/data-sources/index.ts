@@ -5,11 +5,11 @@ import { resolveWorkspaceId, type ToolContext } from '../../graphql.ts';
 import { rest } from '../../rest.ts';
 import { handle, workspaceId } from '../shared.ts';
 
-// The three fixed connector ids the API knows about (see DataSourceId in
+// The fixed connector ids the API knows about (see DataSourceId in
 // @sandworm/types) — data sources aren't user-created, so this is the
 // complete set, not just a default.
 const dataSourceId = z
-  .enum(['duckdb', 'dune-datasource', 'sandwormcloud-datasource'])
+  .enum(['duckdb', 'dune-datasource', 'sandwormcloud-datasource', 'coinbase-datasource'])
   .describe('ID of the data source, as returned by list_data_sources');
 
 type DataSource = { type: string; data: Record<string, unknown> };

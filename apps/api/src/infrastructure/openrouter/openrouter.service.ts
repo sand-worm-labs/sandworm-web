@@ -174,6 +174,20 @@ export class OpenRouterService {
     }
   }
 
+  // What the workspace's key spent on AI this month (US dollars); 0 when it has no key
+  async workspaceAiSpend(workspaceId: string): Promise<number> {
+    const hash = await this.getWorkspaceAiHash(workspaceId);
+    if (!hash) return 0;
+    const { data } = await this.client.apiKeys.get({ hash });
+    return data.usageMonthly;
+  }
+
+  // Caps what the workspace's key can spend on AI this month; null is no limit
+  async setWorkspaceAiLimit(workspaceId: string, limitUsd: number | null): Promise<void> {
+    const hash = await this.getWorkspaceAiHash(workspaceId);
+    if (hash) await this.updateKey(hash, { limit: limitUsd as number, limitReset: 'monthly' });
+  }
+
   private async fetchCreditsByHash(hash: string): Promise<AccountCredits> {
     const { data } = await this.client.apiKeys.get({ hash });
     return {

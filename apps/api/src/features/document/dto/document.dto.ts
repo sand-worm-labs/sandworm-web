@@ -1,4 +1,5 @@
 import { InputType } from '@nestjs/graphql';
+import { ArrayMaxSize } from 'class-validator';
 import { DocumentRuntime } from '@sandworm/postgresql-typeorm';
 import {
   BooleanFieldOptional,
@@ -116,4 +117,10 @@ export class PublishDocumentMetaInput {
 
   @StringFieldOptional({ each: true, maxLength: 32 })
   tags?: string[];
+
+  // "Dig deeper": the investigations a reader is offered next. Given here, they
+  // are kept as they are; left out, they are written by the author's AI model.
+  @StringFieldOptional({ each: true, maxLength: 120 })
+  @ArrayMaxSize(3)
+  digDeeper?: string[];
 }

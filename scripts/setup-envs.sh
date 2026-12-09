@@ -145,14 +145,21 @@ EOL
   echo "✅ Created $POSTGRES_ENV"
 fi
 
-# === AI .env ===
-AI_ENV="$ROOT_DIR/apps/ai/.env"
+# === Agent .env ===
+AI_ENV="$ROOT_DIR/apps/agent/.env"
 if [ ! -f "$AI_ENV" ]; then
-  echo "Creating AI .env..."
+  echo "Creating agent .env..."
   AI_TOKEN=$(grep AI_HANDSHAKE_TOKEN "$API_ENV" | cut -d '=' -f2 | tr -d "'" | tr -d '"')
   cat > "$AI_ENV" <<EOL
 AI_HANDSHAKE_TOKEN=${AI_TOKEN}
-NEST_BASE_URL=http://host.docker.internal:8003/api/
+MCP_URL=http://localhost:6789/mcp
+REDIS_URL=redis://localhost:6379
+QDRANT_URL=http://localhost:6333
+# Web research in chat; leave empty to turn it off.
+EXA_API_KEY=
+# Reading a page in a real browser when Exa gets nothing; both, or no browser.
+BROWSERBASE_API_KEY=
+BROWSERBASE_PROJECT_ID=
 EOL
   echo "✅ Created $AI_ENV"
 fi

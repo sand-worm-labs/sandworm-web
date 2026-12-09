@@ -1,0 +1,30 @@
+{
+  "name": "@sandworm/agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sandworm's AI agent: chat, cell edits and renames, run through the MCP server as the user, with web research",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/index.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'test/**/*.test.ts'"
+  },
+  "dependencies": {
+    "@browserbasehq/sdk": "^2.30.0",
+    "@mastra/core": "^1.87.0",
+    "@mastra/mcp": "^2.12.0",
+    "@qdrant/js-client-rest": "^1.20.0",
+    "ioredis": "5.8.2",
+    "playwright-core": "^1.65.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.4",
+    "typescript": "^5.9.3"
+  }
+}

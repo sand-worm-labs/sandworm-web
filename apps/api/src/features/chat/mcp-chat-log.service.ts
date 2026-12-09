@@ -29,7 +29,7 @@ export function mcpChatTitle(prompt?: string | null, client?: string | null): st
 
 type StreamEvent = Record<string, unknown>;
 
-// The same events the AI sidecar emits (apps/ai/src/util/stream_events.py).
+// The same events the agent emits (apps/agent/src/events.ts).
 // The sidecar numbers content blocks per message; a session is appended to call
 // by call, so these all carry 0. Nothing that replays stored events reads it.
 const blockStart = (content_block: StreamEvent): StreamEvent => ({ type: 'content_block_start', index: 0, content_block });

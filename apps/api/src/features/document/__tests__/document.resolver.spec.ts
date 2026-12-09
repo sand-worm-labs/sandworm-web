@@ -1,3 +1,4 @@
+jest.mock('../service/dig-deeper.service', () => ({ DigDeeperService: class {} }));
 // YjsDocumentService (via DocumentService) transitively drags in the
 // code-execution/visualization stack and an ESM-only package
 // (aggregate-error) — stub it via an explicit factory so jest never loads

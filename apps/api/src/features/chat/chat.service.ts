@@ -40,7 +40,7 @@ import { RedisService } from '@/infrastructure/redis/redis.service';
 import { ChainSqlService } from '@/infrastructure/datasource/chain-sql.service';
 import { AiStreamEvent } from './types/stream.types';
 
-// Same key the sidecar checks (src/util/cache.py: request_job_cancel /
+// Same key the agent checks (apps/agent/src/events.ts: isCancelled /
 // is_job_cancelled) — this is the one thing Node and the sidecar agree on
 // across the language boundary, so the literal format has to stay in sync
 // with that file if it ever changes. Keyed by job, so stopping one message
@@ -245,7 +245,7 @@ export class ChatService implements OnModuleInit {
       }),
     );
 
-    // `messages` is fetched DESC (newest-first); the AI sidecar's pipeline
+    // `messages` is fetched DESC (newest-first); the agent's history
     // expects chronological order to locate the current turn via
     // reversed(messages) + messages[:-1], so reverse it back here. This turn
     // is everything up to its own message: an answer still being written for
@@ -296,7 +296,7 @@ export class ChatService implements OnModuleInit {
       });
   }
 
-  // The AI sidecar (apps/ai/src/util/stream_events.py) constructs the full
+  // The agent (apps/agent/src/events.ts) constructs the full
   // Claude-Messages-API-style envelope — this just relays it onto the stream
   // of the turn the job belongs to, and handles the two terminal event types.
   private handleAiJobEvent(event: AiJobEvent): void | Promise<void> {
@@ -600,28 +600,9 @@ export class ChatService implements OnModuleInit {
   }
 
 
-  // The next turn's intent parsing (apps/ai/src/services/intent/service.py —
-  // _is_followup_clarification / _intent_class_from_history /
-  // _references_block_from_history) reads THIS message's `content` back out
-  // of history and expects the raw intent shape when the turn was a
-  // clarifying question. Without it, a follow-up answer looks like a brand
-  // new question every time — the model never learns it already asked
-  // something, and the conversation can't progress past clarification.
+  // The answer's text, as the agent streamed it.
   private buildAssistantContent(parts: unknown[]): string {
     const events = parts as Array<Record<string, any>>;
-    const intentClassified = events.find(p => p.type === 'intent_classified');
-    const followUp = events.find(p => p.type === 'message_delta' && p.delta?.follow_up);
-
-    if (followUp) {
-      return JSON.stringify({
-        intent_class:      intentClassified?.intent_class ?? null,
-        intent_status:     'clarify',
-        references_block:  intentClassified?.references_block ?? false,
-        message:           followUp.delta.follow_up.message,
-        questions:         followUp.delta.follow_up.questions,
-      });
-    }
-
     return events
       .filter(p => p.type === 'content_block_delta' && p.delta?.type === 'text_delta')
       .map(p => p.delta.text ?? '')

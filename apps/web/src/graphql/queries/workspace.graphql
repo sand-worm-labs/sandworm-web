@@ -17,6 +17,7 @@ query GetUserWorkspaces {
     id
     name
     plan
+    isPersonal
     icon
     source
     useCases
