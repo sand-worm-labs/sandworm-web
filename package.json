@@ -10,7 +10,7 @@
     "clean": "turbo clean",
     "build": "turbo build",
     "dev": "turbo dev",
-    "dev:ai": "cd apps/ai && just dev",
+    "dev:agent": "pnpm --filter @sandworm/agent dev",
     "dev:mcp": "pnpm --filter @sandworm/mcp dev",
     "inspect:mcp": "pnpm --filter @sandworm/mcp inspect",
     "test": "turbo test",

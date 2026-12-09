@@ -227,8 +227,7 @@ export const DataSourceId = {
 } as const;
 export type DataSourceId = (typeof DataSourceId)[keyof typeof DataSourceId];
 
-// The AI sidecar names data sources "dune", "duckdb", or "sandworm_cloud"
-// (see SqlDataSource in apps/ai's block_action/model.py) — map those onto
+// AI-written SQL cells name data sources "dune", "duckdb", or "sandworm_cloud" — map those onto
 // the fixed synthetic ids the SQL block executor and the data source
 // services themselves are keyed by. sandworm_cloud is listed for the same
 // reason it's listed there: honest completeness, not because the sidecar

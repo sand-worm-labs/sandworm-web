@@ -14,7 +14,7 @@
 #   test.sh down              stop it and delete its volumes
 #
 # Settings come from `deploy.sh envs local --write`, so from your sandworm-*.env files.
-# ai is not started.
+# The agent is not started.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"

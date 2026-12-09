@@ -28,7 +28,7 @@ These components were built before the build window and are used as the foundati
 - **API** (`apps/api`): authentication, workspaces, projects, documents, and the executors that run SQL and Python blocks.
 - **Cloud runtime** (`apps/jupyter`): the Jupyter kernel image that runs notebook code on the server.
 - **Dashboards**: arranging a notebook's outputs on a grid.
-- **AI service** (`apps/ai`, a separate repository included as a submodule): the first version of the in-app assistant.
+- **Agent** (`apps/agent`): the in-app assistant. It runs the workspace's OpenRouter model and works on the notebook through the MCP server, as the user.
 - **Landing page** (`apps/landing-page`) and the shared packages (`packages/types`, `packages/postgresql-typeorm`, `packages/nest-common`).
 
 ### Built during the hackathon (1 September to 14 October 2026)
@@ -83,8 +83,6 @@ git diff --stat 76e6f61b HEAD
 # Only the trusted-notebooks work: the package, the API gate and the MCP tools
 git log --since="2026-09-01T00:00:00+00:00" --no-merges --oneline -- packages/trust apps/api/src/features/trust apps/mcp/src/tools/bounties
 ```
-
-`apps/ai` is a submodule, so its history is in its own repository.
 
 ### AI coding tools
 

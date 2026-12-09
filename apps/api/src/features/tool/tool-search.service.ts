@@ -1,35 +1,34 @@
-import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { firstValueFrom } from 'rxjs';
-import { AllConfigType } from '@/config/config.type';
+import { InjectRepository } from '@nestjs/typeorm';
+import { ToolEntity } from '@sandworm/postgresql-typeorm';
+import { Repository } from 'typeorm';
 import { Tool } from './tool.model';
-import { ToolService } from './tool.service';
 
 const MAX_RESULTS = 15;
+
+// Tools ranked by how well their id, name, description, tags and categories match the words of the query. Any word may match, and a tool
+// that matches more of them, or rarer ones, ranks higher.
+const DOCUMENT = `to_tsvector('english', concat_ws(' ', replace(tool.tool_id, '.', ' '), tool.name, tool.description,
+  array_to_string(tool.tags, ' '), tool.g1, tool.g2, tool.g3, tool.g4, tool.g5))`;
 
 @Injectable()
 export class ToolSearchService {
   constructor(
-    private readonly configService: ConfigService<AllConfigType>,
-    private readonly httpService: HttpService,
-    private readonly toolService: ToolService,
+    @InjectRepository(ToolEntity)
+    private readonly toolRepository: Repository<ToolEntity>,
   ) {}
 
   async search(query: string, limit: number): Promise<Tool[]> {
-    const { url, handshakeToken } = this.configService.getOrThrow('ai', { infer: true });
-    const topK = Math.min(Math.max(limit, 1), MAX_RESULTS);
+    const words = query.toLowerCase().match(/[a-z0-9]+/g);
+    if (!words) return [];
 
-    const { data } = await firstValueFrom(
-      this.httpService.post<{ tool_id: string }[]>(
-        `${url}/select-tool/search`,
-        { query, top_k: topK },
-        { headers: { 'Content-Type': 'application/json', 'x-handshake-token': handshakeToken } },
-      ),
-    );
-
-    const ranked = data.map(hit => hit.tool_id);
-    const byId = new Map((await this.toolService.getToolsByIds(ranked)).map(tool => [tool.toolId, tool]));
-    return ranked.flatMap(id => byId.get(id) ?? []);
+    const entities = await this.toolRepository
+      .createQueryBuilder('tool')
+      .where(`${DOCUMENT} @@ to_tsquery('english', :terms)`)
+      .orderBy(`ts_rank_cd(${DOCUMENT}, to_tsquery('english', :terms))`, 'DESC')
+      .setParameter('terms', words.join(' | '))
+      .limit(Math.min(Math.max(limit, 1), MAX_RESULTS))
+      .getMany();
+    return Tool.fromEntities(entities);
   }
 }

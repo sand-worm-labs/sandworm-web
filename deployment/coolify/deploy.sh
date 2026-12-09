@@ -14,7 +14,7 @@
 # deployment/coolify/local/test.sh, which runs the stack on this machine.
 #
 # Where the settings come from, later ones winning:
-#   1. the root env files you already have: sandworm-{api,postgres,mcp,ai,web}.env
+#   1. the root env files you already have: sandworm-{api,postgres,mcp,agent,web}.env
 #      (for staging, a sandworm-staging-<app>.env replaces each when it exists)
 #   2. sandworm-<env>-secrets.env, from `deploy.sh secrets`
 #   3. everything domain-based (URLs, cookie domain, MCP resource...), worked out
@@ -177,7 +177,7 @@ read_env_file() {
 
 collect_envs() {
   local env="$1" app file k
-  for app in api postgres mcp ai web; do
+  for app in api postgres mcp agent web; do
     file="$ROOT_DIR/sandworm-$app.env"
     [ "$env" = staging ] && [ -r "$ROOT_DIR/sandworm-staging-$app.env" ] && file="$ROOT_DIR/sandworm-staging-$app.env"
     read_env_file "$file"
@@ -205,7 +205,7 @@ collect_envs() {
   for k in "${!build_derived[@]}"; do BUILD[$k]="${build_derived[$k]}"; SOURCE[$k]="domain"; done
 
   local required=(DATABASE_USERNAME DATABASE_PASSWORD DATABASE_NAME JUPYTER_TOKEN AI_HANDSHAKE_TOKEN
-                  MCP_OAUTH_INTROSPECT_KEY OPENROUTER_EMBEDDING_KEY AUTH_JWT_SECRET ENVIRONMENT_VARIABLES_ENCRYPTION_KEY)
+                  MCP_OAUTH_INTROSPECT_KEY AUTH_JWT_SECRET ENVIRONMENT_VARIABLES_ENCRYPTION_KEY)
   local missing=()
   for k in "${required[@]}"; do [ -n "${RUNTIME[$k]:-}" ] || missing+=("$k"); done
   [ ${#missing[@]} -eq 0 ] || die "missing: ${missing[*]}"
