@@ -1,0 +1,91 @@
+---
+const { stocksUrl } = Astro.props;
+
+// Each step's icon is a thin line drawn with the site's gradient, like the icons on the main page's cards
+const steps = [
+  { title: 'Describe your idea', text: 'Say what you want: robotics, no autos, no stock above 20%.', icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' },
+  { title: 'Review the rules', text: 'Change any limit before anything is tested.', icon: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6' },
+  { title: 'Test on history', text: 'The idea is tested on past prices, with a check on how much of the result was luck.', icon: 'M3 3v18h18M7 15l4-4 3 3 5-6' },
+  { title: 'Approve and trade', text: 'Confirm the card and your wallet signs. After that, ask the agent to rebalance, add funds or sell, and approve each move.', icon: 'M20 6 9 17l-5-5' },
+];
+---
+
+<section id="how-it-works" class="bg-black text-white py-16 lg:py-28 scroll-mt-20" aria-labelledby="stocks-steps-heading">
+  <svg width="0" height="0" class="absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="step-gradient" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#6368FF" />
+        <stop offset="0.15" stop-color="#CBECFF" />
+        <stop offset="0.25" stop-color="#7BFF42" />
+        <stop offset="0.43" stop-color="#2DB2FF" />
+        <stop offset="0.61" stop-color="#FF0000" />
+        <stop offset="0.82" stop-color="#DED757" />
+        <stop offset="1" stop-color="#FF00E1" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="container mx-auto px-5 max-w-6xl grid lg:grid-cols-2 gap-12 lg:gap-24">
+    <div class="lg:sticky lg:top-32 lg:self-start">
+      <p class="uppercase mb-4 text-[15px] font-semibold font-primary"><span aria-hidden="true">●</span> How it works</p>
+      <h2 id="stocks-steps-heading" class="lg:text-[3.4rem] text-[40px] text-[#C7C2FF] uppercase font-black leading-[1.1] font-mono text-balance mb-8 max-w-lg">
+        From an idea to a trade you approved
+      </h2>
+      <a
+        href={stocksUrl}
+        class="rounded-2xl py-3 px-5 text-black bg-white font-medium font-primary text-sm inline-block transition-colors duration-200 hover:bg-white/80"
+      >
+        Launch Stocks
+      </a>
+    </div>
+
+    <ol id="steps-timeline" class="relative pl-0">
+      <span aria-hidden="true" class="absolute left-[27px] top-7 bottom-7 w-px bg-white/10"></span>
+
+      {steps.map(({ title, text, icon }) => (
+        <li class="step relative flex gap-6 pb-14 last:pb-0">
+          <span class="node gradient-border relative z-10 shrink-0 size-14 rounded-full transition-all duration-500"><span class="inner size-full rounded-full flex items-center justify-center">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="url(#step-gradient)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d={icon} />
+            </svg>
+          </span></span>
+          <div class="body pt-3 transition-all duration-500">
+            <h3 class="text-xl font-medium">{title}</h3>
+            <p class="text-[#8A919E] mt-2 max-w-sm leading-6">{text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .step .body { opacity: 0.35; transform: translateX(-6px); }
+    .step .node { opacity: 0.45; }
+    .step.on .body { opacity: 1; transform: none; }
+    .step.on .node { opacity: 1; }
+  }
+</style>
+
+<script>
+  const timeline = document.getElementById('steps-timeline');
+  const items = [...(timeline?.querySelectorAll<HTMLElement>('.step') ?? [])];
+  let waiting = false;
+
+  // A step lights up once its node is above a point 60% down the window
+  function update() {
+    waiting = false;
+    const reach = window.innerHeight * 0.6;
+    items.forEach(item => {
+      const node = item.querySelector('.node')!.getBoundingClientRect();
+      item.classList.toggle('on', reach >= node.top + node.height / 2);
+    });
+  }
+
+  const tick = () => { if (!waiting) { waiting = true; requestAnimationFrame(update); } };
+  // The page scrolls inside the body here, not the window, and scroll events don't bubble, so they are caught on the way down
+  document.addEventListener('scroll', tick, { capture: true, passive: true });
+  window.addEventListener('resize', tick);
+  update();
+</script>

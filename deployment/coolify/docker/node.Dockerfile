@@ -56,6 +56,7 @@ ARG NEXT_PUBLIC_GITHUB_CLIENT_ID
 ARG NEXT_PUBLIC_WEB_APP_URL
 ARG NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID
 ARG PUBLIC_APP_URL
+ARG PUBLIC_STOCKS_URL
 COPY --from=prune /repo/out/full/ ./
 # Not a workspace package, so prune drops it; web's build copies it into public/.
 COPY --from=prune /repo/apps/jupyter/sandworm_theme/sandworm_theme ./apps/jupyter/sandworm_theme/sandworm_theme

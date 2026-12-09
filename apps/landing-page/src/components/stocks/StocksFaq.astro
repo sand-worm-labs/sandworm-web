@@ -1,0 +1,32 @@
+---
+const questions = [
+  ['Is this real money?', 'Not yet. Sandworm Stocks trades with test USDC on Base Sepolia, so you can try every step at no cost.'],
+  ['Do I need a crypto wallet?', 'No. Continue with Google or email and we create one for you. If you already have a wallet, you can connect it instead.'],
+  ['Which stocks can I trade?', "Tokenized stocks on Base. If your idea names something that isn't available, the agent says so and shows what it tests instead."],
+  ['Can the agent trade without asking?', 'No. Every trade is a card with the amounts and prices, and only your wallet signature moves money.'],
+  ['Who can use it?', 'Stock tokens are for eligible users outside the US.'],
+];
+---
+
+<section class="bg-black text-white py-16 lg:py-28" aria-labelledby="stocks-faq-heading">
+  <div class="container mx-auto px-5 max-w-6xl grid lg:grid-cols-2 gap-10 lg:gap-24">
+    <div>
+      <p class="uppercase mb-4 text-[15px] font-semibold font-primary"><span aria-hidden="true">●</span> FAQ</p>
+      <h2 id="stocks-faq-heading" class="lg:text-[3.4rem] text-[40px] text-[#C7C2FF] uppercase font-black leading-[1.1] font-mono text-balance">
+        Questions, answered
+      </h2>
+    </div>
+
+    <div class="divide-y divide-white/10 border-y border-white/10">
+      {questions.map(([question, answer]) => (
+        <details class="group py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
+            {question}
+            <span aria-hidden="true" class="shrink-0 text-[#C7C2FF] text-2xl leading-none transition-transform duration-300 group-open:rotate-45">+</span>
+          </summary>
+          <p class="text-[#8A919E] mt-3 max-w-xl leading-6">{answer}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>

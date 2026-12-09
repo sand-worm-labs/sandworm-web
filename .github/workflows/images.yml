@@ -5,7 +5,7 @@
 #   Run workflow       -> pick the environment by hand
 #
 # Each GitHub environment (Settings > Environments: `staging`, `production`) holds:
-#   variables: NEXT_PUBLIC_* and PUBLIC_APP_URL (baked into web and landing)
+#   variables: NEXT_PUBLIC_*, PUBLIC_APP_URL and PUBLIC_STOCKS_URL (baked into web and landing)
 #              COOLIFY_URL, COOLIFY_RESOURCE_UUID (the stack's resource in Coolify)
 #   secrets:   COOLIFY_TOKEN (Coolify > Keys & Tokens, with deploy permission)
 
@@ -86,6 +86,7 @@ jobs:
             NEXT_PUBLIC_WEB_APP_URL=${{ vars.NEXT_PUBLIC_WEB_APP_URL }}
             NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID=${{ vars.NEXT_PUBLIC_DYNAMIC_ENVIRONMENT_ID }}
             PUBLIC_APP_URL=${{ vars.PUBLIC_APP_URL }}
+            PUBLIC_STOCKS_URL=${{ vars.PUBLIC_STOCKS_URL }}
 
   deploy:
     needs: build

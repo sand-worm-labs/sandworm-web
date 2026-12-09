@@ -1,0 +1,177 @@
+---
+import SparkleIcon from '../icons/Sparkle.astro';
+
+// Cards built as the AI section's are: gradient border, sparkle and mono title, the words above, the picture standing on the bottom edge
+const features = [
+  {
+    id: 'research',
+    title: 'Market Research',
+    text: 'The agent reads the market for you, cites its sources, and keeps facts, assumptions and opinions apart.',
+  },
+  {
+    id: 'rules',
+    title: "Rules It Can't Break",
+    text: "Cap any stock, set a stop-loss. If your idea can't be met with what's on Base, it says so.",
+  },
+  {
+    id: 'agent',
+    title: 'An Agent On Watch',
+    text: 'Ask it to rebalance, add funds or sell. It sets up each trade, and nothing moves until you approve.',
+  },
+];
+
+// The bars, tallest last. Past the cap (100) they stop, and a dotted outline shows where they would have gone.
+const bars = [28, 36, 46, 58, 72, 90, 110, 134, 160];
+const CAP = 100;
+const BASE = 176;
+
+// The portfolio ring: four arcs with gaps, from the top, clockwise
+const point = (angle) => [92 + 52 * Math.cos((angle * Math.PI) / 180), 95 + 52 * Math.sin((angle * Math.PI) / 180)].map(n => n.toFixed(1));
+const arcs = [0, 1, 2, 3].map(index => {
+  const [x1, y1] = point(-90 + index * 90 + 6);
+  const [x2, y2] = point(-90 + index * 90 + 84);
+  return `M${x1} ${y1} A52 52 0 0 1 ${x2} ${y2}`;
+});
+---
+
+<section class="bg-black text-white py-16 lg:py-28" aria-labelledby="stocks-features-heading">
+  <svg width="0" height="0" class="absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="rainbow" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#6368FF" />
+        <stop offset="0.15" stop-color="#CBECFF" />
+        <stop offset="0.25" stop-color="#7BFF42" />
+        <stop offset="0.43" stop-color="#2DB2FF" />
+        <stop offset="0.61" stop-color="#FF0000" />
+        <stop offset="0.82" stop-color="#DED757" />
+        <stop offset="1" stop-color="#FF00E1" />
+      </linearGradient>
+      <linearGradient id="rainbow-ring" gradientUnits="userSpaceOnUse" x1="40" y1="43" x2="144" y2="147">
+        <stop offset="0" stop-color="#6368FF" />
+        <stop offset="0.15" stop-color="#CBECFF" />
+        <stop offset="0.25" stop-color="#7BFF42" />
+        <stop offset="0.43" stop-color="#2DB2FF" />
+        <stop offset="0.61" stop-color="#FF0000" />
+        <stop offset="0.82" stop-color="#DED757" />
+        <stop offset="1" stop-color="#FF00E1" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="container mx-auto px-5 max-w-6xl">
+    <p class="uppercase mb-4 text-[15px] font-semibold font-primary"><span aria-hidden="true">●</span> What you get</p>
+    <h2 id="stocks-features-heading" class="lg:text-[3.4rem] text-[40px] text-[#C7C2FF] uppercase font-black leading-[1.1] font-mono max-w-4xl text-balance mb-12 lg:mb-16">
+      Every step is yours to check
+    </h2>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {features.map(({ id, title, text }) => (
+        <article class="rounded-2xl gradient-border relative overflow-hidden min-h-96 xl:min-h-104">
+          <div class="bg-[#0B0B12] inner rounded-2xl p-5 px-4 xl:px-5 flex flex-col text-left h-full relative z-10">
+            <div class="flex space-x-4 mb-3">
+              <SparkleIcon />
+              <h3 class="text-[14px] font-bold mb-3 font-primary">{title}</h3>
+            </div>
+            <p class="text-[#8A919E] text-base leading-relaxed font-normal font-body xl:text-lg">{text}</p>
+
+            <div class="absolute inset-x-0 bottom-5 px-4" data-reveal aria-hidden="true">
+              {id === 'research' && (
+                <svg viewBox="0 0 340 190" class="w-full font-primary" fill="none">
+                  <circle cx="170" cy="100" r="92" stroke="#FF887A" stroke-opacity="0.7" stroke-dasharray="2 8" stroke-linecap="round" class="orbit" />
+                  <circle cx="170" cy="100" r="70" stroke="url(#rainbow)" stroke-width="6" pathLength="1" class="ring" />
+                  <circle cx="170" cy="100" r="46" stroke="url(#rainbow)" stroke-width="3" stroke-opacity="0.7" pathLength="1" class="ring" style="--d: 0.15s" />
+                  <g class="lines" stroke="#FF887A" stroke-opacity="0.7" stroke-dasharray="3 5">
+                    <path d="M92 52 L142 88" />
+                    <path d="M240 50 L198 88" />
+                    <path d="M96 148 L146 114" />
+                  </g>
+                  <circle cx="170" cy="100" r="19" fill="url(#rainbow)" class="pulse" />
+                  <g class="chip" style="--d: 0.3s">
+                    <rect x="20" y="30" width="72" height="26" rx="13" fill="#0B0B12" stroke="url(#rainbow)" stroke-width="1.5" />
+                    <text x="56" y="47" text-anchor="middle" fill="#C5CED9" font-size="11">FACT</text>
+                  </g>
+                  <g class="chip" style="--d: 0.5s">
+                    <rect x="204" y="28" width="116" height="26" rx="13" fill="#0B0B12" stroke="url(#rainbow)" stroke-width="1.5" />
+                    <text x="262" y="45" text-anchor="middle" fill="#C5CED9" font-size="11">ASSUMPTION</text>
+                  </g>
+                  <g class="chip" style="--d: 0.7s">
+                    <rect x="22" y="146" width="88" height="26" rx="13" fill="#0B0B12" stroke="url(#rainbow)" stroke-width="1.5" />
+                    <text x="66" y="163" text-anchor="middle" fill="#C5CED9" font-size="11">OPINION</text>
+                  </g>
+                </svg>
+              )}
+
+              {id === 'rules' && (
+                <svg viewBox="0 0 340 190" class="w-full font-primary" fill="none">
+                  {bars.map((height, index) => {
+                    const shown = Math.min(height, CAP);
+                    const x = 24 + index * 30;
+                    return (
+                      <g>
+                        {height > CAP && <rect x={x} y={BASE - height} width="18" height={height - CAP} rx="3" stroke="white" stroke-opacity="0.3" stroke-dasharray="2 3" class="ghost" />}
+                        <rect x={x} y={BASE - shown} width="18" height={shown} rx="3" fill="url(#rainbow)" class="bar" style={`--d: ${index * 0.08}s`} />
+                      </g>
+                    );
+                  })}
+                  <line x1="12" y1={BASE - CAP} x2="328" y2={BASE - CAP} stroke="white" stroke-opacity="0.8" stroke-dasharray="5 5" class="cap" />
+                  <g class="chip" style="--d: 0.9s">
+                    <rect x="12" y="6" width="84" height="24" rx="12" fill="white" />
+                    <text x="54" y="22" text-anchor="middle" fill="black" font-size="11" font-weight="600">20% cap</text>
+                  </g>
+                </svg>
+              )}
+
+              {id === 'agent' && (
+                <svg viewBox="0 0 340 190" class="w-full font-primary" fill="none">
+                  {arcs.map((d, index) => (
+                    <path d={d} stroke="url(#rainbow-ring)" stroke-width="16" stroke-linecap="round" pathLength="1" class="draw" style={`--d: ${index * 0.2}s`} />
+                  ))}
+                  <path d="M76 96 L88 108 L110 82" stroke="url(#rainbow-ring)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="draw" style="--d: 0.9s" />
+                  {['Rebalance', 'Add funds', 'Sell half'].map((label, index) => (
+                    <g class="chip" style={`--d: ${0.4 + index * 0.25}s`}>
+                      <rect x="176" y={26 + index * 48} width="148" height="34" rx="17" fill="#0B0B12" stroke="url(#rainbow)" stroke-width="1.5" />
+                      <text x="196" y={48 + index * 48} fill="#C5CED9" font-size="12">{label}</text>
+                      <circle cx="303" cy={43 + index * 48} r="8" stroke="#FF887A" stroke-opacity="0.8" />
+                      <path d={`M299 ${43 + index * 48} l3 3 l5 -6`} stroke="#FF887A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                    </g>
+                  ))}
+                </svg>
+              )}
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .bar { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s); }
+    .ghost, .cap, .lines { opacity: 0; transition: opacity 0.6s 0.9s; }
+    .ring { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1) var(--d, 0s); }
+    .chip { opacity: 0; transform: translateY(6px); transition: opacity 0.6s var(--d, 0s), transform 0.6s var(--d, 0s); }
+    .draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1) var(--d, 0s); }
+
+    [data-reveal].on .bar { transform: scaleY(1); }
+    [data-reveal].on .ghost, [data-reveal].on .cap, [data-reveal].on .lines { opacity: 1; }
+    [data-reveal].on .ring { stroke-dashoffset: 0; }
+    [data-reveal].on .chip { opacity: 1; transform: none; }
+    [data-reveal].on .draw { stroke-dashoffset: 0; }
+
+    .orbit { transform-box: fill-box; transform-origin: center; animation: spin 60s linear infinite; }
+    .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 3.2s ease-in-out infinite; }
+    .lines path { animation: flow 2.4s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 50% { transform: scale(1.18); opacity: 0.8; } }
+    @keyframes flow { to { stroke-dashoffset: -16; } }
+  }
+</style>
+
+<script>
+  const seen = new IntersectionObserver(
+    entries => entries.forEach(entry => entry.isIntersecting && (entry.target.classList.add('on'), seen.unobserve(entry.target))),
+    { threshold: 0.35 }
+  );
+  document.querySelectorAll('[data-reveal]').forEach(tile => seen.observe(tile));
+</script>

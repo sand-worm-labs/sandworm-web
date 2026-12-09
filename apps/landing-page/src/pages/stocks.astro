@@ -1,0 +1,27 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import StocksHero from '../components/stocks/StocksHero.astro';
+import StocksFeatures from '../components/stocks/StocksFeatures.astro';
+import StocksSteps from '../components/stocks/StocksSteps.astro';
+import StocksFaq from '../components/stocks/StocksFaq.astro';
+import '../styles/global.css'
+
+const stocksUrl = import.meta.env.PUBLIC_STOCKS_URL ?? 'http://localhost:3001';
+---
+
+<Layout
+	title="Sandworm Stocks | Invest with an agent that shows its work"
+	description="Tell an AI agent your idea. It researches and cites its sources, builds the rules, tests them on history, and trades tokenized stocks on Base only when you approve."
+	path="/stocks"
+>
+	<Header launchHref={stocksUrl} launchLabel="Launch Stocks" />
+	<main>
+		<StocksHero stocksUrl={stocksUrl} />
+		<StocksFeatures />
+		<StocksSteps stocksUrl={stocksUrl} />
+		<StocksFaq />
+	</main>
+	<Footer />
+</Layout>

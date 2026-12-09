@@ -52,6 +52,7 @@ set_domains() {
   esac
   APP="https://app.$BASE"
   MCP="https://mcp.$BASE"
+  STOCKS="https://stocks.$BASE"
   LANDING="https://$BASE"
   WS="wss://app.$BASE"
 }
@@ -199,7 +200,7 @@ collect_envs() {
   declare -A build_derived=(
     [NEXT_PUBLIC_PUBLIC_URL]="$APP" [NEXT_PUBLIC_LANDING_URL]="$LANDING"
     [NEXT_PUBLIC_API_URL]="$APP/api" [NEXT_PUBLIC_API_WS_URL]="$WS" [NEXT_PUBLIC_YJS_WS_URL]="$WS"
-    [NEXT_PUBLIC_WEB_APP_URL]="$APP" [PUBLIC_APP_URL]="$APP"
+    [NEXT_PUBLIC_WEB_APP_URL]="$APP" [PUBLIC_APP_URL]="$APP" [PUBLIC_STOCKS_URL]="$STOCKS"
     [NEXT_PUBLIC_REDIRECT_URI]="$APP/auth/callback/github"
   )
   for k in "${!build_derived[@]}"; do BUILD[$k]="${build_derived[$k]}"; SOURCE[$k]="domain"; done

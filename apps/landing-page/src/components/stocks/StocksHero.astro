@@ -1,0 +1,89 @@
+---
+import { Image } from 'astro:assets';
+import { tickers } from '../../data/stocks';
+
+const { stocksUrl } = Astro.props;
+
+// The chips take the colours of the site's rainbow gradient in turn; a light one gets dark letters
+const chips = [
+  ['#6368FF', '#fff'],
+  ['#A308F0', '#fff'],
+  ['#2DB2FF', '#04121C'],
+  ['#FF2D6B', '#fff'],
+  ['#DED757', '#1A1700'],
+  ['#7BFF42', '#07160A'],
+];
+---
+
+<section class="relative text-center text-white pt-32 lg:pt-44 overflow-hidden">
+  <picture class="absolute inset-0 -z-10">
+    <Image
+      src="/img/herobg.webp"
+      alt=""
+      width={1920}
+      height={1080}
+      class="w-full h-full object-cover lg:scale-100 scale-125 opacity-60"
+      loading="eager"
+      decoding="async"
+      fetchpriority="high"
+    />
+    <div class="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-b from-transparent to-black"></div>
+  </picture>
+
+  <div class="container mx-auto px-5 relative">
+    <p class="text-lg lg:text-xl font-medium text-[#C7C2FF] mb-6">Stocks</p>
+    <h1 class="mx-auto max-w-4xl text-balance leading-[1.05] tracking-tight lg:text-[4.5rem] text-[2.6rem] font-medium text-[#F8F9FA]">
+      Invest with an agent that shows its work
+    </h1>
+    <p class="text-[#9AA3AF] mt-6 mx-auto max-w-2xl text-balance text-base lg:text-xl">
+      Tell it your idea. It researches the market, builds the rules, tests them, then manages and trades the portfolio for you, with your approval on every move.
+    </p>
+
+    <div class="flex flex-wrap justify-center gap-3 mt-9">
+      <a
+        href={stocksUrl}
+        class="rounded-2xl py-3.5 px-6 text-white bg-primary font-medium font-primary text-sm transition-colors duration-200 hover:bg-primary/80"
+      >
+        Launch Stocks
+      </a>
+      <a
+        href="#how-it-works"
+        class="rounded-2xl py-3.5 px-6 text-white bg-white/10 font-medium font-primary text-sm transition-colors duration-200 hover:bg-white/20"
+      >
+        How it works <span aria-hidden="true">↓</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="relative mt-16 lg:mt-24 border-y border-white/10 bg-black/60 backdrop-blur-sm py-5">
+    <p class="uppercase text-xs font-semibold text-[#8A919E] font-primary mb-3">Tokenized stocks on Base</p>
+    <div class="ticker overflow-hidden" aria-label="Some of the stocks you can trade">
+      <ul class="track flex w-max gap-2 pr-2">
+        {[...tickers, ...tickers].map((symbol, index) => {
+          const [fill, ink] = chips[tickers.indexOf(symbol) % chips.length];
+          return (
+            <li
+              class="rounded-md px-3.5 py-1.5 font-primary text-sm lg:text-base tracking-wide"
+              style={`background:${fill};color:${ink}`}
+              aria-hidden={index >= tickers.length ? 'true' : undefined}
+            >
+              {symbol}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ticker { mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .track { animation: scroll 70s linear infinite; }
+    .ticker:hover .track { animation-play-state: paused; }
+    @keyframes scroll { to { transform: translateX(-50%); } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker { overflow-x: auto; }
+  }
+</style>

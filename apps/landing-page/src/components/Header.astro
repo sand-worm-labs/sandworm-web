@@ -4,11 +4,12 @@ import SandwormLogo from "../assets/sandworm.svg"
 const appUrl = import.meta.env.PUBLIC_APP_URL ?? 'http://localhost:8081'
 
 // solid: opaque full-width bar for text-heavy pages, so content never shows through the nav
-const { solid = false } = Astro.props
+const { solid = false, launchHref = appUrl, launchLabel = "Launch App" } = Astro.props
 
 const navLinks = [
   { name: "Showcase", href: `${appUrl}/showcase` },
   { name: "Community", href: `${appUrl}/explore` },
+  { name: "Stocks", href: "/stocks" },
   { name: "MCP", href: "/mcp" },
   { name: "Documentation", href: "https://github.com/sand-worm-labs/sandworm-web", isExternal: true },
   { name: "Blog", href: "https://sandwormlabs.substack.com/", isExternal: true },
@@ -59,9 +60,9 @@ const navLinks = [
       <!-- Launch App Button -->
       <a 
         class="hidden md:flex py-2.5 bg-primary text-white rounded-2xl px-5.5 text-[0.9rem] font-medium hover:scale-105 transition-transform font-primary"
-        href={`${appUrl}`}
+        href={launchHref}
       >
-        Launch App
+        {launchLabel}
       </a>
 
       <!-- Mobile Hamburger -->
@@ -96,10 +97,10 @@ const navLinks = [
       >
       <div class="flex gap-x-2 mb-12 mt-8 lg:mt-0 mx-4 w-auto ">
       
-        <a  href={`${appUrl}/workspace`} aria-label="get started on sandworm"
+        <a  href={launchHref === appUrl ? `${appUrl}/workspace` : launchHref} aria-label="get started on sandworm"
         class="rounded-2xl p-2.5 py-3 h-fit m-0.5 inline-block flex-1  text-black outline-white bg-white px-5 transition-colors duration-200 hover:bg-white/80 border border-white font-medium font-primary lg:text-sm text-sm text-center"
       >
-        Launch App
+        {launchLabel}
       </a>
   
       
@@ -137,7 +138,8 @@ const navLinks = [
   let ticking = false;
   
   function updateHeaderBackground() {
-    const scrollY = window.scrollY;
+    // The page scrolls inside the body, not the window
+    const scrollY = window.scrollY || document.body.scrollTop;
     const threshold = 50; // Adjust this value to change when the background appears
     
     if (scrollY > threshold) {
@@ -156,7 +158,8 @@ const navLinks = [
     }
   }
   
-  window.addEventListener("scroll", requestTick, { passive: true });
+  // Scroll events don't bubble, so they are caught on the way down to whatever scrolls
+  document.addEventListener("scroll", requestTick, { capture: true, passive: true });
   
   // Initial check on page load
   updateHeaderBackground();
