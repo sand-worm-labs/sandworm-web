@@ -1,4 +1,4 @@
-FROM python:3.9-slim
+FROM python:3.12-slim
 
 #### ORACLE INSTANT CLIENT ####
 ARG TARGETARCH
@@ -65,6 +65,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # A separate install treats everything already installed as a fixed
 # constraint instead, so this stays fast regardless.
 RUN pip install --no-cache-dir eth-utils==5.2.0 requests==2.32.3 pycryptodome==3.21.0
+# Backtesting that can follow every Sandworm Stocks rule: event by event, with the whole portfolio in view
+RUN pip install --no-cache-dir nautilus_trader==1.231.0
 
 # jupyter extension
 COPY ./sandworm_fs_bridge /usr/src/sandworm_fs_bridge
