@@ -25,3 +25,10 @@ const stocksUrl = import.meta.env.PUBLIC_STOCKS_URL ?? 'http://localhost:3001';
 	</main>
 	<Footer />
 </Layout>
+
+<style is:global>
+	/* The page scrolls inside the body here, so that is where the glide has to be set */
+	@media (prefers-reduced-motion: no-preference) {
+		body { scroll-behavior: smooth; }
+	}
+</style>
