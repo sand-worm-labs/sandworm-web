@@ -66,7 +66,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # constraint instead, so this stays fast regardless.
 RUN pip install --no-cache-dir eth-utils==5.2.0 requests==2.32.3 pycryptodome==3.21.0
 # Backtesting that can follow every Sandworm Stocks rule: event by event, with the whole portfolio in view
-RUN pip install --no-cache-dir nautilus_trader==1.231.0
+# 1.225 with pyarrow 23 is the newest pair that works with numpy 1.26: pyarrow 25 needs numpy 2, and 1.220's engine needs an executable stack
+RUN pip install --no-cache-dir nautilus_trader==1.225.0 pyarrow==23.0.1
 
 # jupyter extension
 COPY ./sandworm_fs_bridge /usr/src/sandworm_fs_bridge
