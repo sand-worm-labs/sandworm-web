@@ -7,7 +7,6 @@ import { TERMS_URL, PRIVACY_URL } from "@/utils/env";
 
 import { SandwormLogo } from "../Assets";
 
-import { ReferralCapture } from "./ReferralCapture";
 import { SocialLogin } from "./SocialLogin";
 import SignUpForm from "./SignUpForm";
 
@@ -33,8 +32,6 @@ export const SignUp = () => {
           </p>
 
           <SocialLogin variant="signup" />
-
-          <ReferralCapture />
 
           <div className="flex items-center gap-3 w-full my-2.5">
             <div className="h-px bg-border-secondary dark:bg-white/[18.8%] flex-1" />

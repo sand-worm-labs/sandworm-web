@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useApolloClient } from "@apollo/client";
 
-import { getReferralCode } from "@/utils/referral";
 import type { ApiUser, UserWorkspaceRole } from "@/types";
 import { useCurrentUserQuery } from "@/generated/graphql";
 
@@ -168,7 +167,6 @@ export const useSignup = (): UseSignup => {
           firstName,
           lastName,
           username,
-          referralCode: getReferralCode(),
           callback: NEXT_PUBLIC_PUBLIC_URL(),
         }),
       })

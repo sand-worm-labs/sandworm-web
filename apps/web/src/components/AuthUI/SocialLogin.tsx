@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { useGoogleLogin } from "@react-oauth/google";
 import { toast } from "sonner";
 
-import { getReferralCode } from "@/utils/referral";
 import { needsProfile } from "@/components/Editor/hooks/useAuth";
 import { useSessionStore } from "@/store/session";
 import {
@@ -53,7 +52,6 @@ export const SocialLogin = ({ variant = "signup" }: SocialLoginProps) => {
           body: JSON.stringify({
             ...credential,
             intent: variant,
-            referralCode: getReferralCode(),
           }),
         }
       );

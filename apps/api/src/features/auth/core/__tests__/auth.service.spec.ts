@@ -56,16 +56,8 @@ function makeService() {
     getOrThrow: jest.fn(() => AUTH_CONFIG),
   } as any;
 
-  const update = { set: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(), execute: jest.fn(async () => ({ affected: 1 })) };
-  const referralRepository = {
-    createQueryBuilder: jest.fn(() => ({ update: () => update })),
-    decrement: jest.fn(),
-  } as any;
-
-  const referralUseRepository = { insert: jest.fn() } as any;
-
-  const service = new AuthService(jwtService, usersService, mailService, configService, referralRepository, referralUseRepository);
-  return { service, jwtService, usersService, mailService, configService, referralRepository, referralUseRepository, referralUpdate: update };
+  const service = new AuthService(jwtService, usersService, mailService, configService);
+  return { service, jwtService, usersService, mailService, configService };
 }
 
 describe('AuthService', () => {
@@ -206,7 +198,7 @@ describe('AuthService', () => {
       usersService.findById.mockResolvedValue({ id: 'u3', email: 'social@example.com' });
       usersService.getUserWorkspaceRoles.mockResolvedValue([]);
 
-      const result = await service.validateSocialLogin('github', socialData as any, 'invite');
+      const result = await service.validateSocialLogin('github', socialData as any);
 
       expect(usersService.create).toHaveBeenCalledWith(
         expect.objectContaining({ socialId: 'social-1', provider: 'github' }),
@@ -245,7 +237,7 @@ describe('AuthService', () => {
       usersService.create.mockResolvedValue({ id: 'u1' });
       jwtService.signAsync.mockResolvedValue('confirm-hash');
 
-      await service.register({ email: 'a@b.com', referralCode: 'invite' } as any);
+      await service.register({ email: 'a@b.com' } as any);
 
       expect(jwtService.signAsync).toHaveBeenCalledWith(
         { confirmEmailUserId: 'u1' },
@@ -254,36 +246,6 @@ describe('AuthService', () => {
       expect(mailService.userSignUp).toHaveBeenCalledWith({ to: 'a@b.com', data: { hash: 'confirm-hash' } });
     });
 
-    it('records which user spent the referral code', async () => {
-      const { service, usersService, jwtService, referralUseRepository } = makeService();
-      usersService.create.mockResolvedValue({ id: 'u1' });
-      jwtService.signAsync.mockResolvedValue('h');
-
-      await service.register({ email: 'a@b.com', referralCode: ' invite ' } as any);
-
-      expect(referralUseRepository.insert).toHaveBeenCalledWith({ code: 'invite', userId: 'u1' });
-    });
-  });
-
-  describe('referral codes', () => {
-    it('signs up without a valid code, recording no referral', async () => {
-      const { service, usersService, referralUpdate, referralUseRepository } = makeService();
-      referralUpdate.execute.mockResolvedValue({ affected: 0 });
-      usersService.create.mockResolvedValue({ id: 'u1' });
-
-      await service.register({ email: 'a@b.com', referralCode: 'nope' } as any);
-      await service.register({ email: 'b@b.com' } as any);
-      expect(usersService.create).toHaveBeenCalledTimes(2);
-      expect(referralUseRepository.insert).not.toHaveBeenCalled();
-    });
-
-    it('gives the use back when creating the user fails', async () => {
-      const { service, usersService, referralRepository } = makeService();
-      usersService.create.mockRejectedValue(new Error('dup'));
-
-      await expect(service.register({ email: 'a@b.com', referralCode: 'invite' } as any)).rejects.toThrow('dup');
-      expect(referralRepository.decrement).toHaveBeenCalledWith({ code: 'invite' }, 'uses', 1);
-    });
   });
 
   describe('confirmEmail', () => {
