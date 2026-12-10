@@ -58,6 +58,12 @@ const nextConfig = {
     ];
   },
   transpilePackages: ["@sandworm/editor", "@sandworm/types"],
+  // Base Pay (@base-org/account) pulls in @coinbase/cdp-sdk, which imports its optional x402 peers
+  // without them being installed; Base Pay never uses them, so they resolve to nothing.
+  webpack: (config: { resolve: { alias: Record<string, false> } }) => {
+    for (const name of ["@x402/core", "@x402/evm", "@x402/extensions", "@x402/svm"]) config.resolve.alias[name] = false;
+    return config;
+  },
   // Next spawns a worker per CPU for static generation; on memory-constrained
   // build hosts that fans out enough to get SIGKILL'd by the OOM killer
   // ("Next.js build worker exited with code: null and signal: SIGKILL").
