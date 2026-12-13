@@ -1,36 +1,6 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
-import StocksHero from '../components/stocks/StocksHero.astro';
-import StocksFeatures from '../components/stocks/StocksFeatures.astro';
-import StocksSteps from '../components/stocks/StocksSteps.astro';
-import StocksMcp from '../components/stocks/StocksMcp.astro';
-import StocksFaq from '../components/stocks/StocksFaq.astro';
-import '../styles/global.css'
-
+// /stocks leads straight into the app, which can be looked around without signing in
 const stocksUrl = import.meta.env.PUBLIC_STOCKS_URL ?? 'http://localhost:3001';
+
+return Astro.redirect(stocksUrl, 301);
 ---
-
-<Layout
-	title="Sandworm Stocks | Invest with an agent that shows its work"
-	description="Tell an AI agent your idea. It researches and cites its sources, builds the rules, tests them on history, and trades tokenized stocks on Base only when you approve."
-	path="/stocks"
->
-	<Header launchHref={stocksUrl} launchLabel="Launch Stocks" />
-	<main>
-		<StocksHero stocksUrl={stocksUrl} />
-		<StocksFeatures />
-		<StocksSteps stocksUrl={stocksUrl} />
-		<StocksMcp />
-		<StocksFaq />
-	</main>
-	<Footer />
-</Layout>
-
-<style is:global>
-	/* The page scrolls inside the body here, so that is where the glide has to be set */
-	@media (prefers-reduced-motion: no-preference) {
-		body { scroll-behavior: smooth; }
-	}
-</style>
