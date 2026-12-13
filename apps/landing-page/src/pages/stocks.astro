@@ -1,6 +1,7 @@
 ---
 // /stocks leads straight into the app, which can be looked around without signing in
-const stocksUrl = import.meta.env.PUBLIC_STOCKS_URL ?? 'http://localhost:3001';
+// The build passes an unset address as an empty one, which would leave the redirect nowhere to go
+const stocksUrl = import.meta.env.PUBLIC_STOCKS_URL || 'https://stocks.sandwormlab.xyz';
 
 return Astro.redirect(stocksUrl, 301);
 ---
