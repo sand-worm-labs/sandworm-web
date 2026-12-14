@@ -36,6 +36,8 @@ jest.mock('@sandworm/editor', () => ({
 import { ExecutionScheduleType } from '@sandworm/postgresql-typeorm';
 import { ScheduleExecutorService } from '../schedule-executor.service';
 
+const reloadIfBehind = jest.fn();
+
 function makeService() {
   const scheduleRepository = {
     find: jest.fn(),
@@ -51,7 +53,7 @@ function makeService() {
     acquireLock: jest.fn((_name: string, cb: () => Promise<void>) => cb()),
   } as any;
   const yjsDocumentService = {
-    getYDoc: jest.fn(),
+    getYDocForUpdate: jest.fn((...args: any[]) => args[4]({ ydoc: {}, reloadIfBehind })),
   } as any;
   const persistor = { name: 'stub-persistor' };
   const persistorFactory = {
@@ -59,6 +61,7 @@ function makeService() {
       app ? `${documentId}-${app.id}-${app.userId}` : `${documentId}-null`,
     ),
     createAppPersistor: jest.fn().mockReturnValue(persistor),
+    createDocumentPersistor: jest.fn().mockReturnValue(persistor),
   } as any;
 
   const service = new ScheduleExecutorService(
@@ -69,6 +72,7 @@ function makeService() {
     yjsDocumentService,
     persistorFactory,
     { record: jest.fn() } as any,
+    { getOrThrow: jest.fn().mockReturnValue(1000) } as any,
   );
 
   return {
@@ -230,63 +234,53 @@ describe('ScheduleExecutorService', () => {
     it('skips execution when the document is soft-deleted', async () => {
       const { service, documentRepository } = makeService();
       documentRepository.findOne.mockResolvedValue({ id: 'doc-1', deletedAt: new Date() });
-      const executeDocumentSpy = jest.spyOn(service as any, 'executeDocument');
+      const executeNotebookSpy = jest.spyOn(service as any, 'executeNotebook');
 
       await (service as any).executeScheduleInternal({ id: 'sched-1', documentId: 'doc-1' });
 
-      expect(executeDocumentSpy).not.toHaveBeenCalled();
+      expect(executeNotebookSpy).not.toHaveBeenCalled();
     });
 
-    it('runs executeDocument for an active, non-deleted document', async () => {
-      const { service, documentRepository, yjsAppRepository, yjsDocumentService, persistor } = makeService();
-      documentRepository.findOne.mockResolvedValue({ id: 'doc-1', workspaceId: 'ws-1', deletedAt: null });
-      yjsAppRepository.findOne.mockResolvedValue({ id: 'yjs-1', documentId: 'doc-1' });
-      yjsDocumentService.getYDoc.mockResolvedValue({ ydoc: {} });
-      enqueueRunAll.mockReturnValue({ waitForCompletion: jest.fn().mockResolvedValue(null) });
-
-      await (service as any).executeScheduleInternal({ id: 'sched-1', documentId: 'doc-1' });
-
-      expect(yjsAppRepository.findOne).toHaveBeenCalledWith({
-        where: { documentId: 'doc-1' },
-        order: { createdAt: 'DESC' },
-      });
-      expect(yjsDocumentService.getYDoc).toHaveBeenCalledWith('doc-1-yjs-1-null', 'doc-1', 'ws-1', persistor);
-    });
   });
 
   describe('executeNotebook', () => {
-    it('loads the app doc, enqueues a schedule-tagged run-all, and resolves on success', async () => {
-      const { service, yjsDocumentService, persistorFactory, persistor } = makeService();
-      const ydoc = {};
-      yjsDocumentService.getYDoc.mockResolvedValue({ ydoc });
-      const waitForCompletion = jest.fn().mockResolvedValue(null);
-      enqueueRunAll.mockReturnValue({ waitForCompletion });
+    it("runs an unpublished notebook as it is, with no saved copy", async () => {
+      const { service, yjsAppRepository, yjsDocumentService, persistorFactory, persistor } = makeService();
+      enqueueRunAll.mockReturnValue({ waitForCompletion: jest.fn().mockResolvedValue(null) });
 
-      await (service as any).executeNotebook(
-        'sched-1',
-        { id: 'doc-1', workspaceId: 'ws-1' },
-        { id: 'yjs-1' },
+      await (service as any).executeNotebook('sched-1', { id: 'doc-1', workspaceId: 'ws-1', visibility: 'WORKSPACE' });
+
+      expect(persistorFactory.createDocumentPersistor).toHaveBeenCalledWith('doc-1');
+      expect(yjsAppRepository.findOne).not.toHaveBeenCalled();
+      expect(yjsDocumentService.getYDocForUpdate).toHaveBeenCalledWith(
+        'doc-1-null', 'doc-1', null, 'ws-1', expect.any(Function), persistor,
       );
+      expect(enqueueRunAll).toHaveBeenCalledWith('layout', 'blocks', { _tag: 'schedule', scheduleId: 'sched-1' }, { itemTimeoutMs: 1000 });
+    });
+
+    it('runs the saved copy of a published notebook, reloaded if saved since', async () => {
+      const { service, yjsAppRepository, persistorFactory } = makeService();
+      yjsAppRepository.findOne.mockResolvedValue({ id: 'yjs-1', clock: 3 });
+      enqueueRunAll.mockReturnValue({ waitForCompletion: jest.fn().mockResolvedValue(null) });
+
+      await (service as any).executeNotebook('sched-1', { id: 'doc-1', workspaceId: 'ws-1', visibility: 'PUBLIC' });
 
       expect(persistorFactory.createAppPersistor).toHaveBeenCalledWith('doc-1', 'yjs-1', null);
-      expect(yjsDocumentService.getYDoc).toHaveBeenCalledWith('doc-1-yjs-1-null', 'doc-1', 'ws-1', persistor);
-      expect(enqueueRunAll).toHaveBeenCalledWith('layout', 'blocks', { _tag: 'schedule', scheduleId: 'sched-1' });
-      expect(waitForCompletion).toHaveBeenCalled();
+      expect(reloadIfBehind).toHaveBeenCalledWith(3);
     });
 
     it('throws when the run-all batch fails on a block', async () => {
-      const { service, yjsDocumentService } = makeService();
-      yjsDocumentService.getYDoc.mockResolvedValue({ ydoc: {} });
+      const { service } = makeService();
       enqueueRunAll.mockReturnValue({ waitForCompletion: jest.fn().mockResolvedValue('block-1') });
 
       await expect(
-        (service as any).executeNotebook('sched-1', { id: 'doc-1', workspaceId: 'ws-1' }, { id: 'yjs-1' }),
+        (service as any).executeNotebook('sched-1', { id: 'doc-1', workspaceId: 'ws-1', visibility: 'WORKSPACE' }),
       ).rejects.toThrow('Run-all for document doc-1 failed on block block-1');
     });
 
     it('logs and swallows an error raised while executing the document', async () => {
       const { service, documentRepository, yjsAppRepository } = makeService();
-      documentRepository.findOne.mockResolvedValue({ id: 'doc-1', deletedAt: null });
+      documentRepository.findOne.mockResolvedValue({ id: 'doc-1', deletedAt: null, visibility: 'PUBLIC' });
       yjsAppRepository.findOne.mockResolvedValue(null);
       const errorSpy = jest.spyOn((service as any).logger, 'error').mockImplementation(() => {});
 
@@ -302,6 +296,15 @@ describe('ScheduleExecutorService', () => {
   });
 
   describe('executeSchedule', () => {
+    it('does not start a second run while one is still going', async () => {
+      const { service, documentRepository } = makeService();
+      const inProgress = new Promise<void>(() => {});
+      (service as any).running.set('sched-1', inProgress);
+
+      expect((service as any).executeSchedule({ id: 'sched-1', documentId: 'doc-1' })).toBe(inProgress);
+      expect(documentRepository.findOne).not.toHaveBeenCalled();
+    });
+
     it('tracks the run in `running` and removes it on completion', async () => {
       const { service, documentRepository } = makeService();
       documentRepository.findOne.mockResolvedValue(null);

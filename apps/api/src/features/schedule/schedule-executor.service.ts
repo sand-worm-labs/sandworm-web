@@ -1,9 +1,12 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
+import type { AllConfigType } from '@/config/config.type';
 import { Repository } from 'typeorm';
 import { CronJob } from 'cron';
 import {
     DocumentEntity,
+    DocumentVisibility,
     runsInBrowser,
     ExecutionScheduleEntity,
     ExecutionScheduleType,
@@ -19,6 +22,7 @@ import { PersistorFactory } from '@/features/collaboration/yjs/persistors/persis
 interface JobInfo {
     job: CronJob<null, string>;
     cron: string;
+    timezone: string;
 }
 
 @Injectable()
@@ -42,6 +46,7 @@ export class ScheduleExecutorService implements OnModuleInit, OnModuleDestroy {
         private readonly yjsDocumentService: YjsDocumentService,
         private readonly persistorFactory: PersistorFactory,
         private readonly audit: AuditService,
+        private readonly config: ConfigService<AllConfigType>,
     ) { }
 
     async onModuleInit() {
@@ -167,7 +172,7 @@ export class ScheduleExecutorService implements OnModuleInit, OnModuleDestroy {
                 const existingJob = this.jobs.get(schedule.id);
 
                 if (existingJob) {
-                    if (existingJob.cron === cron) {
+                    if (existingJob.cron === cron && existingJob.timezone === schedule.timezone) {
                         counters.unchanged++;
                         continue;
                     }
@@ -193,7 +198,7 @@ export class ScheduleExecutorService implements OnModuleInit, OnModuleDestroy {
                     context: schedule.documentId,
                 });
 
-                this.jobs.set(schedule.id, { job, cron });
+                this.jobs.set(schedule.id, { job, cron, timezone: schedule.timezone });
             } catch (err) {
                 this.logger.error(`Failed to sync schedule ${schedule.id}`, err);
             }
@@ -214,6 +219,10 @@ export class ScheduleExecutorService implements OnModuleInit, OnModuleDestroy {
     }
 
     private executeSchedule(schedule: ExecutionScheduleEntity): Promise<void> {
+        // A run slower than its own interval must not pile more runs onto the server
+        const inProgress = this.running.get(schedule.id);
+        if (inProgress) return inProgress;
+
         const promise = this.executeScheduleInternal(schedule)
             .then(() => {
                 this.running.delete(schedule.id);
@@ -257,7 +266,7 @@ export class ScheduleExecutorService implements OnModuleInit, OnModuleDestroy {
         }
 
         try {
-            await this.executeDocument(schedule, document);
+            await this.executeNotebook(schedule.id, document);
             this.logger.log(`Finished execution for document ${schedule.documentId}`);
             this.auditRun(schedule, document.workspaceId, AuditResult.SUCCESS);
         } catch (err) {
@@ -287,58 +296,55 @@ export class ScheduleExecutorService implements OnModuleInit, OnModuleDestroy {
         });
     }
 
-    private async executeDocument(
-        schedule: ExecutionScheduleEntity,
-        document: DocumentEntity,
-    ): Promise<void> {
-        const yjsApp = await this.yjsAppRepository.findOne({
-            where: { documentId: document.id },
-            order: { createdAt: 'DESC' },
-        });
-
-        if (!yjsApp) {
-            throw new Error(
-                `No YjsAppDocument found for document ${document.id}`,
-            );
-        }
-
-        await this.executeNotebook(schedule.id, document, yjsApp);
-    }
-
     private async executeNotebook(
         scheduleId: string,
         document: DocumentEntity,
-        yjsApp: YjsAppDocumentEntity,
     ): Promise<void> {
         // Nothing server side executes a Live notebook's queue.
         if (runsInBrowser(document.runtime)) {
             throw new Error(`Document ${document.id} is a Live notebook and runs only in the browser`);
         }
 
-        const docId = this.persistorFactory.getDocId(document.id, {
-            id: yjsApp.id,
-            userId: null,
-        });
-        const persistor = this.persistorFactory.createAppPersistor(
-            document.id,
-            yjsApp.id,
-            null,
-        );
-        const sharedDoc = await this.yjsDocumentService.getYDoc(
+        // A published notebook runs its saved copy, so a draft never reaches its readers.
+        // Any other runs as it is, the same as pressing Run all.
+        const isPublished =
+            document.visibility === DocumentVisibility.PUBLIC ||
+            document.visibility === DocumentVisibility.UNLISTED;
+        const saved = isPublished
+            ? await this.yjsAppRepository.findOne({
+                where: { documentId: document.id },
+                order: { createdAt: 'DESC' },
+            })
+            : null;
+        if (isPublished && !saved) {
+            throw new Error(`No YjsAppDocument found for document ${document.id}`);
+        }
+
+        const docId = this.persistorFactory.getDocId(document.id, saved && { id: saved.id, userId: null });
+        const persistor = saved
+            ? this.persistorFactory.createAppPersistor(document.id, saved.id, null)
+            : this.persistorFactory.createDocumentPersistor(document.id);
+
+        const failedBlockId = await this.yjsDocumentService.getYDocForUpdate(
             docId,
             document.id,
+            null,
             document.workspaceId,
+            async (sharedDoc) => {
+                // A copy still in memory from before the last save would run, and write back, the old notebook
+                if (saved) await sharedDoc.reloadIfBehind(saved.clock);
+
+                const batch = ExecutionQueue.fromYjs(sharedDoc.ydoc).enqueueRunAll(
+                    getLayout(sharedDoc.ydoc),
+                    getBlocks(sharedDoc.ydoc),
+                    { _tag: 'schedule', scheduleId },
+                    // Nobody is watching, so a cell that never returns must not hold the notebook forever
+                    { itemTimeoutMs: this.config.getOrThrow('blockExecutor.maxExecutionTime', { infer: true }) },
+                );
+                return batch.waitForCompletion();
+            },
             persistor,
         );
-
-        const layout = getLayout(sharedDoc.ydoc);
-        const blocks = getBlocks(sharedDoc.ydoc);
-        const batch = ExecutionQueue.fromYjs(sharedDoc.ydoc).enqueueRunAll(layout, blocks, {
-            _tag: 'schedule',
-            scheduleId,
-        });
-
-        const failedBlockId = await batch.waitForCompletion();
 
         if (failedBlockId) {
             throw new Error(

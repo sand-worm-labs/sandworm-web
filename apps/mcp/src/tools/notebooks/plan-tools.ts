@@ -1,5 +1,6 @@
 import type { ToolContext } from '../../graphql.ts';
 import type { PlannedBlock } from './plan.ts';
+import { matchCoinGecko } from './coingecko.ts';
 import { matchOpenData } from './open-data.ts';
 import { describeTool, keywordSearch, loadCatalog, searchCatalog } from './tool-catalog.ts';
 
@@ -26,6 +27,7 @@ export async function research(ctx: ToolContext, goal: string, subGoals: { goal:
       subGoal,
       tools: ctx.openDataOnly ? [] : (await searchCatalog(ctx, subGoal, TOOLS_PER_SUB_GOAL)).map(m => describeTool(m.tool)),
       openData: matchOpenData(subGoal).map(source => source.id),
+      coingecko: matchCoinGecko(subGoal).map(source => source.id),
     })),
   );
 }

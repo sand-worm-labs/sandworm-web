@@ -628,11 +628,8 @@ function PrivateDocumentPageInner(
                 <Schedules
                   workspaceId={props.workspaceId}
                   documentId={props.documentId}
-                  isPublished={props.document.publishedAt !== null}
                   visible={selectedSidebar?._tag === "schedules"}
                   onHide={onHideSidebar}
-                  onPublish={onPublish}
-                  publishing={props.publishing}
                 />
                 <Files
                   workspaceId={props.workspaceId}

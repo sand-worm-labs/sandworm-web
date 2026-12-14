@@ -15,6 +15,7 @@ import { CdpConfig } from '@/infrastructure/datasource/coinbase/config/cdp-confi
 import { EtherscanConfig } from '@/infrastructure/datasource/etherscan/config/etherscan-config.type';
 import { McpOauthConfig } from '@/features/mcp-oauth/config/mcp-oauth-config.type';
 import { OauthConfig } from '@/features/oauth/config/oauth-config.type';
+import { CoinGeckoConfig } from '@/features/coingecko/coingecko.config';
 import { ComputeConfig } from '@/features/compute/config/compute-config.type';
 
 export type AllConfigType = {
@@ -36,4 +37,5 @@ export type AllConfigType = {
   mcpOauth: McpOauthConfig
   oauth: OauthConfig
   compute: ComputeConfig
+  coingecko: CoinGeckoConfig
 };

@@ -872,11 +872,8 @@ export default function Dashboard(props: Props) {
                 <Schedules
                   workspaceId={props.document.workspaceId}
                   documentId={props.document.id}
-                  isPublished={props.document.publishedAt !== null}
                   visible={selectedSidebar?._tag === "schedules"}
                   onHide={onHideSidebar}
-                  onPublish={onPublish}
-                  publishing={props.publishing}
                 />
                 <Files
                   workspaceId={props.document.workspaceId}

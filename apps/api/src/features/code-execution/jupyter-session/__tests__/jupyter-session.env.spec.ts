@@ -33,10 +33,10 @@ function makeService(workspaceVariables: { name: string; value: string }[] = [],
   const repo = { find: jest.fn().mockResolvedValue(workspaceVariables) } as any;
   const config = {
     get: jest.fn((key: string) => (key === 'etherscan.apiKey' ? etherscan : undefined)),
-    getOrThrow: jest.fn().mockReturnValue({}),
+    getOrThrow: jest.fn((key: string) => (key === 'coingecko.gatewayUrl' ? 'test' : { secret: 'test' })),
   } as any;
   const jupyterManager = { getServerSettings: jest.fn().mockResolvedValue({}) } as any;
-  return { service: new JupyterSessionService(repo, config, jupyterManager), repo };
+  return { service: new JupyterSessionService(repo, config, jupyterManager), repo, config };
 }
 
 // The first thing a new session runs is its environment; the second is the preamble.
@@ -49,7 +49,7 @@ beforeEach(() => {
 
 describe('a new kernel session', () => {
   it('gets Etherscan from Sandworm and the workspace\'s own variables, and no other server key', async () => {
-    const { service, repo } = makeService([
+    const { service, repo, config } = makeService([
       { name: 'NANSEN_API_KEY', value: 'workspace-nansen' },
       { name: 'AVACLOUD_API_KEY', value: 'workspace-avacloud' },
     ]);
@@ -65,6 +65,9 @@ describe('a new kernel session', () => {
         'os.environ["AVACLOUD_API_KEY"] = "workspace-avacloud"',
       ].join('\n'),
     );
+    // CoinGecko is reached through our API with a pass, so its key has no way into a kernel
+    expect(mockExecuted[1]!.code).toContain('x-sandworm-data-pass');
+    expect(config.get).not.toHaveBeenCalledWith('coingecko.apiKey', expect.anything());
   });
 
   it('gives a workspace\'s own Etherscan key priority over Sandworm\'s', async () => {

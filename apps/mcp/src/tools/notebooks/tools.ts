@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { ToolContext } from '../../graphql.ts';
 import { handle } from '../shared.ts';
 import { data, resolveDataMode } from './data-mode.ts';
+import { COINGECKO_USAGE, describeCoinGecko, matchCoinGecko } from './coingecko.ts';
 import { describeOpenData, matchOpenData, OPEN_DATA_USAGE } from './open-data.ts';
 import { describeTool, searchCatalog, tokens } from './tool-catalog.ts';
 
@@ -25,15 +26,19 @@ export function registerToolSearchTool(server: McpServer, ctx: ToolContext): voi
     handle(async ({ query, limit, data }) => {
       if (!tokens(query).length) throw new Error('Give a query with at least one word of two letters or more.');
 
+      // Offered in either data mode: it needs no query credits
+      const found = matchCoinGecko(query);
+      const coingecko = found.length ? { coingecko: found.map(describeCoinGecko), coingeckoUsage: COINGECKO_USAGE } : {};
       const openData = { openData: matchOpenData(query).map(describeOpenData), usage: OPEN_DATA_USAGE };
       if ((await resolveDataMode(ctx, { data })) === 'open') {
-        return { query, matches: [], hint: 'Using open data only, so no power tools. Fetch from one of these public APIs in a python cell instead.', ...openData };
+        return { query, matches: [], hint: 'Using open data only, so no power tools. Fetch from one of these public APIs in a python cell instead.', ...coingecko, ...openData };
       }
 
       const matches = await searchCatalog(ctx, query, limit);
       return {
         query,
         matches: matches.map(m => describeTool(m.tool)),
+        ...coingecko,
         ...(matches.length
           ? {}
           : { hint: 'No tool matched. Try fewer or different words, or write a sql cell, or a python cell that fetches from one of these public APIs.', ...openData }),

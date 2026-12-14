@@ -309,8 +309,26 @@ async def ensure_imports(code):
             pass  # the import itself will raise a clear error
 
 
+async def coingecko(path, **params):
+    """CoinGecko market data: await coingecko("onchain/networks/solana/trending_pools")."""
+    import urllib.parse
+
+    from js import sandwormCoinGecko
+
+    def text(value):
+        if isinstance(value, bool):
+            return str(value).lower()
+        if isinstance(value, (list, tuple)):
+            return ",".join(map(str, value))
+        return value
+
+    query = {name: text(value) for name, value in params.items() if value is not None}
+    body = await sandwormCoinGecko(path.strip("/"), urllib.parse.urlencode(query))
+    return json.loads(body)
+
+
 def new_namespace():
-    return {"__name__": "__main__", "display": display}
+    return {"__name__": "__main__", "display": display, "coingecko": coingecko}
 
 
 def _cell_traceback(exc):

@@ -49,25 +49,6 @@ export const OPEN_DATA_SOURCES: OpenDataSource[] = [
     ],
   },
   {
-    id: 'coingecko',
-    name: 'CoinGecko',
-    covers: 'prices, market caps, volumes and price history for every listed coin, global market cap, trending coins, sector categories',
-    keywords: ['price', 'market', 'cap', 'mcap', 'coin', 'token', 'volume', 'history', 'trending', 'category', 'sector', 'dominance', 'rank', 'meme', 'memecoin'],
-    baseUrl: 'https://api.coingecko.com/api/v3',
-    key: { env: 'COINGECKO_API_KEY', required: false, send: 'header x-cg-demo-api-key', signup: 'Free Demo key at coingecko.com/en/api' },
-    limits: 'Keyless works but is throttled hard; a free Demo key gives 100 calls/min, 10k/month. History is limited to the last 365 days.',
-    endpoints: [
-      { path: '/simple/price?ids={ids}&vs_currencies=usd&include_24hr_change=true', gives: 'live prices' },
-      { path: '/coins/markets?vs_currency=usd&per_page=100', gives: 'top coins: price, mcap, volume, 24h change, ATH' },
-      { path: '/coins/{id}/market_chart?vs_currency=usd&days=365', gives: 'price, mcap and volume history' },
-      { path: '/global', gives: 'total crypto market cap, BTC/ETH dominance' },
-      { path: '/search/trending', gives: 'trending coins' },
-      { path: '/coins/categories', gives: 'sectors (DeFi, L2, AI, memes...) with market cap and 24h change' },
-      { path: '/coins/markets?vs_currency=usd&category={category}&per_page=250&page=1', gives: 'every coin in one sector, with price, mcap and volume (category like meme-token, decentralized-finance-defi, layer-2)' },
-      { path: '/coins/list?include_platform=true', gives: 'every coin with its contract address per chain (platform keys like arbitrum-one, base, avalanche, ethereum): join on id to keep one sector\'s coins on one chain, e.g. meme tokens on Arbitrum' },
-    ],
-  },
-  {
     id: 'exchanges',
     name: 'Binance, Coinbase and Kraken market data',
     covers: 'OHLCV price candles and trading volume straight from exchanges, hourly or daily',
@@ -81,23 +62,6 @@ export const OPEN_DATA_SOURCES: OpenDataSource[] = [
       { path: 'https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1440', gives: 'Kraken daily candles' },
     ],
     notes: 'Use data-api.binance.vision, not api.binance.com, which is geo-blocked in the US.',
-  },
-  {
-    id: 'geckoterminal',
-    name: 'GeckoTerminal',
-    covers: 'on-chain DEX pools: trending and top pools per network, pool OHLCV, liquidity, pools for a token',
-    keywords: ['dex', 'pool', 'liquidity', 'pair', 'trending', 'memecoin', 'meme', 'ohlcv', 'swap', 'uniswap', 'onchain'],
-    baseUrl: 'https://api.geckoterminal.com/api/v2',
-    limits: 'About 30 calls/min.',
-    endpoints: [
-      { path: '/networks', gives: 'network ids (eth, base, solana, arbitrum...)' },
-      { path: '/networks/{network}/trending_pools', gives: 'trending pools: price, volume, liquidity, price changes' },
-      { path: '/networks/{network}/pools?sort=h24_volume_usd_desc', gives: 'top pools by volume' },
-      { path: '/networks/{network}/new_pools', gives: 'newest pools on a network: fresh launches' },
-      { path: '/networks/{network}/pools/{address}/ohlcv/day?limit=365', gives: 'pool candles' },
-      { path: '/networks/{network}/tokens/{address}/pools', gives: 'pools for a token' },
-      { path: '/search/pools?query={text}', gives: 'find pools by token name or symbol' },
-    ],
   },
   {
     id: 'dexscreener',
@@ -330,7 +294,7 @@ export const OPEN_DATA_SOURCES: OpenDataSource[] = [
 
 const MATCHES_PER_SUB_GOAL = 3;
 // With nothing matched, these two still answer most market questions.
-const FALLBACK_IDS = ['defillama', 'coingecko'];
+const FALLBACK_IDS = ['defillama', 'exchanges'];
 
 // Keyword ranking, like the tool catalog's: a word counts most in keywords and the name.
 function score(source: OpenDataSource, words: string[]): number {

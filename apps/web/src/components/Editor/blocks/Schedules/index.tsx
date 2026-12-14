@@ -41,11 +41,8 @@ const parseNumberList = (
 interface Props {
   workspaceId: string;
   documentId: string;
-  isPublished: boolean;
   visible: boolean;
   onHide: () => void;
-  onPublish: () => void;
-  publishing: boolean;
 }
 
 const getPrettyTz = (tz: string) => tz.replace(/_/g, " ");
@@ -204,11 +201,8 @@ const getScheduleBlock = (schedule: ExecutionSchedule) => {
 interface ScheduleListProps {
   schedules: ExecutionSchedule[];
   isLimited: boolean;
-  isPublished: boolean;
   onAddSchedule: () => void;
   onDeleteSchedule: (id: string) => () => void;
-  onPublish: () => void;
-  publishing: boolean;
   onHide: () => void;
 }
 function ScheduleList(props: ScheduleListProps) {
@@ -234,121 +228,101 @@ function ScheduleList(props: ScheduleListProps) {
         </div>
       </div>
 
-      {props.isPublished ? (
-        <div className="flex-1 flex flex-col">
-          {props.schedules.length > 0 ? (
-            <>
-              {/* Schedule List */}
-              <ScrollBar className="overflow-auto flex-1 space-y-6 pb-6 pt-4 px-2 xl:px-4 ">
-                <ul className="text-xs font-body  overflow-visible">
-                  {props.schedules.map(scheduledRun => {
-                    return (
-                      <li
-                        key={scheduledRun.id}
-                        className="flex px-4 py-3 font-body border border-border-secondary rounded-xl my-2 dark:bg-page-surface dark:border-border-tertiary"
-                      >
-                        <div className="flex flex-1 items-center justify-between">
-                          <div className="w-3/4">
-                            {getScheduleBlock(scheduledRun)}
-                          </div>
-                          <div className="w-1/4 flex items-center justify-end">
-                            <button
-                              type="button"
-                              className="p-1 hover:cursor-pointer  text-ink-400 hover:text-error rounded-sm"
-                              onClick={props.onDeleteSchedule(scheduledRun.id)}
-                            >
-                              <Trash />
-                            </button>
-                          </div>
+      <div className="flex-1 flex flex-col">
+        {props.schedules.length > 0 ? (
+          <>
+            {/* Schedule List */}
+            <ScrollBar className="overflow-auto flex-1 space-y-6 pb-6 pt-4 px-2 xl:px-4 ">
+              <ul className="text-xs font-body  overflow-visible">
+                {props.schedules.map(scheduledRun => {
+                  return (
+                    <li
+                      key={scheduledRun.id}
+                      className="flex px-4 py-3 font-body border border-border-secondary rounded-xl my-2 dark:bg-page-surface dark:border-border-tertiary"
+                    >
+                      <div className="flex flex-1 items-center justify-between">
+                        <div className="w-3/4">
+                          {getScheduleBlock(scheduledRun)}
                         </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </ScrollBar>
+                        <div className="w-1/4 flex items-center justify-end">
+                          <button
+                            type="button"
+                            className="p-1 hover:cursor-pointer  text-ink-400 hover:text-error rounded-sm"
+                            onClick={props.onDeleteSchedule(scheduledRun.id)}
+                          >
+                            <Trash />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </ScrollBar>
 
-              <div className="px-4 xl:px-6 py-6 flex justify-center">
-                <Tooltip
-                  title={props.isLimited ? "You've hit the free limit" : ""}
-                  message={
-                    props.isLimited
-                      ? "Upgrade to the professional plan to schedule more runs."
-                      : ""
-                  }
-                  className="flex"
-                  tooltipClassname="-bottom-1 right-0 translate-y-full translate-x-0 w-48"
-                  position="manual"
-                  active={props.isLimited}
+            <div className="px-4 xl:px-6 py-6 flex justify-center">
+              <Tooltip
+                title={props.isLimited ? "You've hit the free limit" : ""}
+                message={
+                  props.isLimited
+                    ? "Upgrade to the professional plan to schedule more runs."
+                    : ""
+                }
+                className="flex"
+                tooltipClassname="-bottom-1 right-0 translate-y-full translate-x-0 w-48"
+                position="manual"
+                active={props.isLimited}
+              >
+                <button
+                  type="button"
+                  className={clsx(
+                    "flex items-center justify-center gap-x-2 text-sm px-4 py-2 rounded-full",
+                    !props.isLimited
+                      ? "bg-primary hover:bg-primary-300 text-white"
+                      : "bg-disabled cursor-not-allowed text-white"
+                  )}
+                  onClick={props.onAddSchedule}
+                  disabled={props.isLimited}
                 >
-                  <button
-                    type="button"
-                    className={clsx(
-                      "flex items-center justify-center gap-x-2 text-sm px-4 py-2 rounded-full",
-                      !props.isLimited
-                        ? "bg-primary hover:bg-primary-300 text-white"
-                        : "bg-disabled cursor-not-allowed text-white"
-                    )}
-                    onClick={props.onAddSchedule}
-                    disabled={props.isLimited}
-                  >
-                    <span>Add Schedule</span>
-                  </button>
-                </Tooltip>
-              </div>
-            </>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center px-4 xl:px-6 py-12">
-              <div className="flex flex-col items-center gap-y-4">
-                <ScheduleIcon />
-                <Tooltip
-                  title={props.isLimited ? "You've hit the free limit" : ""}
-                  message={
-                    props.isLimited
-                      ? "Upgrade to the professional plan to schedule more runs."
-                      : ""
-                  }
-                  className="flex"
-                  tooltipClassname="-bottom-1 right-0 translate-y-full translate-x-0 w-48"
-                  position="manual"
-                  active={props.isLimited}
+                  <span>Add Schedule</span>
+                </button>
+              </Tooltip>
+            </div>
+          </>
+        ) : (
+          <div className="flex-1 flex flex-col items-center justify-center px-4 xl:px-6 py-12">
+            <div className="flex flex-col items-center gap-y-4">
+              <ScheduleIcon />
+              <Tooltip
+                title={props.isLimited ? "You've hit the free limit" : ""}
+                message={
+                  props.isLimited
+                    ? "Upgrade to the professional plan to schedule more runs."
+                    : ""
+                }
+                className="flex"
+                tooltipClassname="-bottom-1 right-0 translate-y-full translate-x-0 w-48"
+                position="manual"
+                active={props.isLimited}
+              >
+                <button
+                  type="button"
+                  className={clsx(
+                    "flex items-center justify-center gap-x-2 text-sm px-4 py-2 rounded-full",
+                    !props.isLimited
+                      ? "bg-primary hover:bg-primary-300 text-white"
+                      : "bg-disabled cursor-not-allowed text-white"
+                  )}
+                  onClick={props.onAddSchedule}
+                  disabled={props.isLimited}
                 >
-                  <button
-                    type="button"
-                    className={clsx(
-                      "flex items-center justify-center gap-x-2 text-sm px-4 py-2 rounded-full",
-                      !props.isLimited
-                        ? "bg-primary hover:bg-primary-300 text-white"
-                        : "bg-disabled cursor-not-allowed text-white"
-                    )}
-                    onClick={props.onAddSchedule}
-                    disabled={props.isLimited}
-                  >
-                    <span>Add Schedule</span>
-                  </button>
-                </Tooltip>
-              </div>
+                  <span>Add Schedule</span>
+                </button>
+              </Tooltip>
             </div>
-          )}
-        </div>
-      ) : (
-        <div className="flex-1 flex flex-col items-center justify-center px-4 xl:px-6 py-12">
-          <div className="flex flex-col gap-y-3 bg-ceramic-50/60 p-6 rounded-xl border-2 border-border-secondary  dark:border-border-tertiary border-dashed items-center max-w-[260px]">
-            <ScheduleIcon />
-            <div className="text-ink-300 dark:text-ink-400 text-center text-sm">
-              <p>{`You haven't saved this page yet.`}</p>
-              <p>Save it to be able to create a schedule.</p>
-            </div>
-            <button
-              type="button"
-              className="rounded-full px-4 py-2 text-sm bg-primary hover:bg-primary-300 disabled:cursor-not-allowed disabled:opacity-50 text-white"
-              onClick={props.onPublish}
-              disabled={props.publishing}
-            >
-              Save
-            </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -388,11 +362,8 @@ export default function Schedules(props: Props) {
           <ScheduleList
             schedules={schedules}
             isLimited={false}
-            isPublished={props.isPublished}
             onAddSchedule={onAddSchedule}
             onDeleteSchedule={onDeleteSchedule}
-            onPublish={props.onPublish}
-            publishing={props.publishing}
             onHide={props.onHide}
           />
         ))}

@@ -37,7 +37,7 @@ test('smart-money and wallet-intelligence sub-goals reach Nansen, whose key is r
 });
 
 test('a sub-goal nothing matches still gets the general market sources', () => {
-  assert.deepEqual(ids('zzz qqq'), ['defillama', 'coingecko']);
+  assert.deepEqual(ids('zzz qqq'), ['defillama', 'exchanges']);
 });
 
 test('every source says whether it needs a key, without leaking its match keywords', () => {

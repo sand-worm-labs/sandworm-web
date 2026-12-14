@@ -6,6 +6,7 @@ import { rest } from '../../rest.ts';
 import { confirm, handle, workspaceId } from '../shared.ts';
 import { CHART_RESPONSIVE_RULES, COMPONENT_RULES, DATA_AND_DASHBOARD_RULES } from './chart-rules.ts';
 import { JAVASCRIPT_GUIDANCE, LIVE_PYTHON_GUIDANCE } from './live-rules.ts';
+import { COINGECKO_USAGE } from './coingecko.ts';
 import { DATA_SOURCE_FALLBACK, OPEN_DATA_USAGE } from './open-data.ts';
 import { printedTableProblem } from './printed-table.ts';
 import {
@@ -63,6 +64,7 @@ const PYTHON_GUIDANCE = [
   'For HTML summaries, `from sandworm_theme import show, stat_card, card, note` give styled stat cards and cards: `show(stat_card(value, label, secondary=[(value, label), ...]))`. Optional.',
   'For a dashboard, `from sandworm_theme import show, kpi_row, banner`: `show(kpi_row([(label, value), (label, value, "neg")]))` draws a row of compact figure cards with the accent bar (up to 4 per line; the default way to open a dashboard), and `show(banner(subtitle, logo_url, links=[(text, url)]))` draws one line of text with a logo and link buttons, with no title because the dashboard already shows the notebook title. Make them in cells of their own, then place them with set_dashboard (chrome "plain", dashboardOnly true).',
   'Dark mode: results are themed when they are shown, so one notebook reads in light and dark. Plotly charts need nothing from you. In any HTML you write by hand, take colors from `from sandworm_theme import CSS` (f"color:{CSS.ink}", also CSS.ink_2, CSS.muted, CSS.paper, CSS.shade, CSS.rule) instead of hex codes, and do not set a white background; `show`, `card`, `stat_card` and `note` already do this.',
+  COINGECKO_USAGE,
   `Data from public APIs: ${OPEN_DATA_USAGE}`,
 ].join(' ');
 

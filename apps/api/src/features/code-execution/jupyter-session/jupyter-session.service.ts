@@ -11,6 +11,7 @@ import { EnvironmentVariablesChangedEvent, EventNames, KernelRestartedEvent } fr
 import { AI_ENV_HASH_KEYS, AI_ENV_KEYS } from '@/core/constants/app.constant';
 import { AllConfigType } from '@/core/config/config.type';
 import { buildTrinoConnectionUrl } from '@/features/code-execution/query-engine/trino/trino-connection-url.util';
+import { issuePass, PASS_HEADER } from '@/features/coingecko/coingecko.pass';
 
 // What an environment variable may be called, matching the environment page.
 const ENV_VAR_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -89,7 +90,7 @@ export class JupyterSessionService {
             ],
             remove: [],
         });
-        await session.kernel.requestExecute({ code: this.buildSessionPreamble(), store_history: false }).done;
+        await session.kernel.requestExecute({ code: this.buildSessionPreamble(workspaceId), store_history: false }).done;
 
         return { session, kernel: session.kernel };
     }
@@ -111,8 +112,9 @@ export class JupyterSessionService {
     // gets Sandworm's colors and font with no import in the cell: power tools,
     // Python cells and AI-written cells alike. A chart that sets its own style
     // still wins; an image built without the package just skips it.
-    private buildSessionPreamble(): string {
+    private buildSessionPreamble(workspaceId: string): string {
         return `
+${this.buildCoinGeckoHelper(workspaceId)}
 try:
     from sandworm_theme import use_theme as _sandworm_use_theme
     _sandworm_use_theme()
@@ -139,6 +141,37 @@ def _sandworm_query(sql, datasource="trino"):
             return pd.read_sql_query(text(sql), con=conn)
     finally:
         engine.dispose()
+`;
+    }
+
+    // `await coingecko("search/trending")` in any cell, the same call a Live notebook makes. It goes through our API,
+    // which holds the key: the kernel only gets a pass that reads market data.
+    private buildCoinGeckoHelper(workspaceId: string): string {
+        const gatewayUrl = this.config.getOrThrow('coingecko.gatewayUrl', { infer: true });
+        const pass = issuePass(workspaceId, this.config.getOrThrow('auth', { infer: true }).secret!);
+
+        return `
+async def coingecko(path, **params):
+    import asyncio
+    import requests
+
+    def text(value):
+        if isinstance(value, bool):
+            return str(value).lower()
+        if isinstance(value, (list, tuple)):
+            return ",".join(map(str, value))
+        return value
+
+    response = await asyncio.to_thread(
+        requests.get,
+        ${JSON.stringify(gatewayUrl)} + "/" + path.strip("/"),
+        params={name: text(value) for name, value in params.items() if value is not None},
+        headers={${JSON.stringify(PASS_HEADER)}: ${JSON.stringify(pass)}},
+        timeout=30,
+    )
+    if not response.ok:
+        raise RuntimeError(f"CoinGecko {response.status_code}: {response.text[:300]}")
+    return response.json()
 `;
     }
 

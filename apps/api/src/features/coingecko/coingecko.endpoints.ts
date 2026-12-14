@@ -1,0 +1,127 @@
+// The read endpoints of CoinGecko's Analyst plan, `*` standing for one path segment, each with how many seconds its
+// answer is shared. Enterprise-only ones and /key (our account's usage) are left out.
+const byFreshness: Record<number, string[]> = {
+  15: [
+    'simple/price',
+    'simple/token_price/*',
+    'onchain/simple/networks/*/token_price/*',
+    'onchain/networks/trending_pools',
+    'onchain/networks/new_pools',
+    'onchain/networks/*/trending_pools',
+    'onchain/networks/*/new_pools',
+    'onchain/networks/*/pools',
+    'onchain/networks/*/pools/*',
+    'onchain/networks/*/pools/multi/*',
+    'onchain/networks/*/pools/*/trades',
+    'onchain/networks/*/pools/*/ohlcv/*',
+    'onchain/networks/*/tokens/*',
+    'onchain/networks/*/tokens/multi/*',
+    'onchain/networks/*/tokens/*/pools',
+    'onchain/networks/*/tokens/*/trades',
+    'onchain/networks/*/tokens/*/ohlcv/*',
+    'onchain/pools/megafilter',
+    'onchain/pools/trending_search',
+    'onchain/search/pools',
+  ],
+  60: [
+    'search',
+    'search/trending',
+    'coins/markets',
+    'coins/megafilter',
+    'coins/top_gainers_losers',
+    'coins/list/new',
+    'coins/categories',
+    'coins/*',
+    'coins/*/tickers',
+    'coins/*/contract/*',
+    'global',
+    'global/decentralized_finance_defi',
+    'derivatives',
+    'derivatives/underlyings',
+    'derivatives/exchanges',
+    'derivatives/exchanges/*',
+    'exchanges',
+    'exchanges/*',
+    'exchanges/*/tickers',
+    'rwas/markets',
+    'rwas/*',
+    'rwas/*/tickers',
+    'nfts/markets',
+    'nfts/*',
+    'nfts/*/contract/*',
+    'nfts/*/tickers',
+    'news',
+    'onchain/categories',
+    'onchain/categories/*/pools',
+    'onchain/networks/*/dexes/*/pools',
+    'onchain/networks/*/pools/*/liquidity_events',
+    'onchain/networks/*/pools/*/trades/range',
+    'onchain/networks/*/tokens/*/trades/range',
+    'onchain/networks/*/tokens/*/top_traders',
+    'onchain/wallets/*/balances',
+    'onchain/wallets/*/pnl',
+    'onchain/networks/*/wallets/*/transfers',
+    'onchain/networks/*/wallets/*/trades',
+  ],
+  300: [
+    'insights',
+    'exchange_rates',
+    'global/market_cap_chart',
+    'global/fear_and_greed_chart',
+    'coins/*/history',
+    'coins/*/market_chart',
+    'coins/*/market_chart/range',
+    'coins/*/ohlc',
+    'coins/*/ohlc/range',
+    'coins/*/supply_breakdown',
+    'coins/*/contract/*/market_chart',
+    'coins/*/contract/*/market_chart/range',
+    'exchanges/*/volume_chart',
+    'exchanges/*/volume_chart/range',
+    'rwas/*/market_chart',
+    'nfts/*/market_chart',
+    'nfts/*/contract/*/market_chart',
+    '*/public_treasury/*',
+    'public_treasury/*',
+    'public_treasury/*/*/holding_chart',
+    'public_treasury/*/transaction_history',
+    'onchain/networks/*/tokens/*/info',
+    'onchain/networks/*/pools/*/info',
+    'onchain/networks/*/tokens/*/top_holders',
+    'onchain/networks/*/tokens/*/holders_chart',
+    'onchain/tokens/info_recently_updated',
+  ],
+  3600: [
+    'simple/supported_vs_currencies',
+    'coins/list',
+    'coins/categories/list',
+    'asset_platforms',
+    'token_lists/*/all.json',
+    'rwas/list',
+    'rwas/issuers/list',
+    'rwas/issuers/*',
+    'exchanges/list',
+    'derivatives/exchanges/list',
+    'derivatives/underlyings/list',
+    'entities/list',
+    'nfts/list',
+    'onchain/networks',
+    'onchain/networks/*/dexes',
+  ],
+};
+
+const SEGMENT = /^[A-Za-z0-9_\-.,:]+$/;
+
+// Named segments win over `*`, so `coins/list` is not read as a coin called "list"
+const rules = Object.entries(byFreshness)
+  .flatMap(([seconds, patterns]) => patterns.map(pattern => ({ parts: pattern.split('/'), seconds: Number(seconds) })))
+  .sort((a, b) => a.parts.filter(p => p === '*').length - b.parts.filter(p => p === '*').length);
+
+// How long an answer for this path is shared, or null when it isn't one we serve
+export function freshnessOf(path: string): number | null {
+  const parts = path.split('/');
+  if (!parts.every(part => SEGMENT.test(part) && part !== '.' && part !== '..')) return null;
+
+  const rule = rules.find(r => r.parts.length === parts.length && r.parts.every((p, i) => p === '*' || p === parts[i]));
+  return rule?.seconds ?? null;
+}

@@ -58,7 +58,8 @@ export type ToWorker =
         modules: { name: string; source: string }[];
       };
     }
-  | { kind: "call"; id: number; call: KernelCall };
+  | { kind: "call"; id: number; call: KernelCall }
+  | { kind: "coingecko_result"; id: number; ok: boolean; body: string };
 
 export type FromWorker =
   | { kind: "ready" }
@@ -72,5 +73,6 @@ export type FromWorker =
     }
   // How much memory Python holds, reported every few seconds.
   | { kind: "memory"; bytes: number }
+  | { kind: "coingecko"; id: number; path: string; query: string }
   | { kind: "result"; id: number; value: unknown }
   | { kind: "error"; id: number; error: string };

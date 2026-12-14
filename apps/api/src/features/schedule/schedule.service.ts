@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { validateCronExpression } from 'cron';
 import { Repository } from 'typeorm';
 import {
   DocumentEntity,
@@ -18,6 +19,10 @@ import {
   DeleteScheduleInput,
   ListSchedulesInput,
 } from './dto/schedule.dto';
+
+// Five fields is the usual crontab form; the one stored has seconds in front
+const toSixFields = (cron: string) =>
+  cron.trim().split(/\s+/).length === 5 ? `0 ${cron.trim()}` : cron.trim();
 
 @Injectable()
 export class ScheduleService {
@@ -75,7 +80,8 @@ export class ScheduleService {
     workspaceId: string,
     input: CreateScheduleInput,
   ): Promise<Schedule> {
-    const { documentId, type, hour, minute, cron, weekdays, days, timezone, isActive = true } = input;
+    const { documentId, type, hour, minute, weekdays, days, timezone, isActive = true } = input;
+    const cron = input.cron && toSixFields(input.cron);
 
     // Verify document exists and belongs to workspace
     const document = await this.documentRepository.findOne({
@@ -145,12 +151,14 @@ export class ScheduleService {
     }
     await this.assertMemberOfDocument(schedule.documentId, userId);
 
+    const cron = input.cron && toSixFields(input.cron);
+
     // Validate if type is being changed
     const newType = input.type ?? schedule.type;
     this.validateScheduleInput(newType, {
       hour: input.hour ?? schedule.hour,
       minute: input.minute ?? schedule.minute,
-      cron: input.cron ?? schedule.cron,
+      cron: cron ?? schedule.cron,
       weekdays: input.weekdays ?? schedule.weekdays,
       days: input.days ?? schedule.days,
     });
@@ -168,8 +176,8 @@ export class ScheduleService {
       schedule.minute = input.minute;
     }
 
-    if (input.cron !== undefined) {
-      schedule.cron = input.cron;
+    if (cron !== undefined) {
+      schedule.cron = cron;
     }
 
     if (input.weekdays !== undefined) {
@@ -382,13 +390,15 @@ export class ScheduleService {
             'Cron expression is required for CRON schedule',
           );
         }
-        // Basic cron validation (6 parts for cron with seconds)
-        const cronParts = fields.cron.trim().split(/\s+/);
-        if (cronParts.length !== 6) {
+        if (!validateCronExpression(fields.cron).valid || fields.cron.trim().split(/\s+/).length !== 6) {
           throw new ValidationException(
             ErrorCode.E600,
-            'Cron expression must have 6 parts (second minute hour day month weekday)',
+            'Cron expression must be "minute hour day month weekday", with seconds in front if you like',
           );
+        }
+        // Every run uses the workspace's machine, so once a minute is the most often
+        if (!/^\d+\s/.test(fields.cron)) {
+          throw new ValidationException(ErrorCode.E600, 'A schedule can run once a minute at most');
         }
         break;
 

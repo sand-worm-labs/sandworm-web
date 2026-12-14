@@ -16,6 +16,7 @@ import type {
   KernelResults,
   ToWorker,
 } from "./protocol";
+import { fetchCoinGecko } from "./coingecko";
 import { createSandboxedKernel, type KernelPort } from "./sandbox";
 
 // The page's handle on the Pyodide worker: one interpreter shared by every
@@ -102,6 +103,16 @@ async function loadTheme(): Promise<{ name: string; source: string }[]> {
   );
 }
 
+// The answer goes to the kernel that asked: a restarted one counts from the
+// start again, and would take it for one of its own.
+async function answerCoinGecko(id: number, path: string, query: string) {
+  const asker = worker;
+  const answer = await fetchCoinGecko(path, query);
+  if (worker === asker) {
+    asker?.postMessage({ kind: "coingecko_result", id, ...answer });
+  }
+}
+
 // What the sandbox says is the notebook's word, not ours: Python can post any
 // message it likes. Anything that isn't shaped like a kernel message is
 // dropped, and what's left only ever settles calls or becomes cell output.
@@ -134,6 +145,14 @@ function onKernelMessage(message: FromWorker) {
       break;
     case "memory":
       if (typeof message.bytes === "number") checkMemory(message.bytes);
+      break;
+    case "coingecko":
+      if (
+        typeof message.path === "string" &&
+        typeof message.query === "string"
+      ) {
+        answerCoinGecko(message.id, message.path, message.query);
+      }
       break;
     default:
       break;

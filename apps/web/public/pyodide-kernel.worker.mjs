@@ -169,6 +169,24 @@ async function handle(k, call) {
   }
 }
 
+// The sandbox has no session, so the page fetches CoinGecko for the notebook.
+const coingeckoCalls = new Map();
+let coingeckoCount = 0;
+
+globalThis.sandwormCoinGecko = (path, query) =>
+  new Promise((resolve, reject) => {
+    const id = ++coingeckoCount;
+    coingeckoCalls.set(id, { resolve, reject });
+    globalThis.postMessage({ kind: "coingecko", id, path, query });
+  });
+
+function settleCoinGecko({ id, ok, body }) {
+  const call = coingeckoCalls.get(id);
+  coingeckoCalls.delete(id);
+  if (ok) call?.resolve(body);
+  else call?.reject(new Error(body));
+}
+
 globalThis.onmessage = event => {
   const message = event.data;
 
@@ -182,6 +200,8 @@ globalThis.onmessage = event => {
     );
     return;
   }
+
+  if (message.kind === "coingecko_result") return settleCoinGecko(message);
 
   const { id, call } = message;
   const run = chain.then(async () => {

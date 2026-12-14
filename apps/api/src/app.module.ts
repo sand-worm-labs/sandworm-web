@@ -41,6 +41,7 @@ import etherscanConfig from './infrastructure/datasource/etherscan/config/ethers
 import mcpOauthConfig from './features/mcp-oauth/config/mcp-oauth.config';
 import oauthConfig from './features/oauth/config/oauth.config';
 import computeConfig from './features/compute/config/compute.config';
+import coingeckoConfig from './features/coingecko/coingecko.config';
 
 const configModule = ConfigModule.forRoot({
   isGlobal: true,
@@ -60,6 +61,7 @@ const configModule = ConfigModule.forRoot({
     mcpOauthConfig,
     oauthConfig,
     computeConfig,
+    coingeckoConfig,
   ],
   envFilePath: ['.env'],
 });

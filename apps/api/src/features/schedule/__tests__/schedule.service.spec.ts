@@ -229,7 +229,7 @@ describe('ScheduleService', () => {
       ).rejects.toThrow(ValidationException);
     });
 
-    it('rejects a CRON schedule whose expression does not have 6 parts', async () => {
+    it('rejects a CRON schedule with too few parts', async () => {
       const { service, documentRepository, scheduleRepository } = makeService();
       documentRepository.findOne.mockResolvedValue({ id: 'doc-1', workspaceId: 'ws-1' });
       scheduleRepository.findOne.mockResolvedValue(null);
@@ -240,6 +240,30 @@ describe('ScheduleService', () => {
           type: ExecutionScheduleType.CRON,
           cron: '* * * *',
         } as any),
+      ).rejects.toThrow(ValidationException);
+    });
+
+    it('reads a five-field crontab line as running at second zero', async () => {
+      const { service, documentRepository, scheduleRepository } = makeService();
+      documentRepository.findOne.mockResolvedValue({ id: 'doc-1', workspaceId: 'ws-1' });
+      scheduleRepository.findOne.mockResolvedValue(null);
+
+      await service.createSchedule('ws-1', {
+        documentId: 'doc-1',
+        type: ExecutionScheduleType.CRON,
+        cron: '0 9 * * 1',
+      } as any);
+
+      expect(scheduleRepository.create).toHaveBeenCalledWith(expect.objectContaining({ cron: '0 0 9 * * 1' }));
+    });
+
+    it.each(['* * * * * *', '*/5 * * * * *', 'a b c d e'])('rejects %s', async (cron) => {
+      const { service, documentRepository, scheduleRepository } = makeService();
+      documentRepository.findOne.mockResolvedValue({ id: 'doc-1', workspaceId: 'ws-1' });
+      scheduleRepository.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.createSchedule('ws-1', { documentId: 'doc-1', type: ExecutionScheduleType.CRON, cron } as any),
       ).rejects.toThrow(ValidationException);
     });
 
