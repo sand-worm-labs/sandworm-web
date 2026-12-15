@@ -3,6 +3,7 @@ import { DatabaseConfig } from '@sandworm/postgresql-typeorm';
 import { JupyterConfig } from '@sandworm/jupyter';
 import { AuthConfig } from '@/features/auth/core/config/auth-config.type';
 import { DynamicConfig } from '@/features/auth/dynamic/config/dynamic-config.type';
+import { TelegramConfig } from '@/features/auth/telegram/config/telegram-config.type';
 import { GoogleConfig } from '@/features/auth/google/config/google-config.type';
 import { MailConfig } from '@/infrastructure/mail/config/mail-config.type';
 import { GithubConfig } from "@/features/auth/github/config/github-config.type";
@@ -27,6 +28,7 @@ export type AllConfigType = {
   redis:RedisConfig;
   google: GoogleConfig;
   dynamic: DynamicConfig;
+  telegram: TelegramConfig;
   mail: MailConfig;
   github: GithubConfig,
   blockExecutor: BlockExecutorConfig

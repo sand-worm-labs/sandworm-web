@@ -2,5 +2,6 @@ export enum AuthProvidersEnum {
   email = 'email',
   google = 'google',
   github = 'github',
-  dynamic = 'dynamic'
+  dynamic = 'dynamic',
+  telegram = 'telegram',
 }
