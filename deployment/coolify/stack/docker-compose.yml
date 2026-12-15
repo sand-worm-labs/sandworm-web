@@ -25,7 +25,6 @@ x-pull: &pull
 
 x-tls: &tls
   traefik.enable: "true"
-  traefik.docker.network: coolify
 
 services:
   ###########################################################################
@@ -123,7 +122,6 @@ services:
   ###########################################################################
   api:
     <<: *pull
-    networks: [default, coolify]
     image: ghcr.io/sand-worm-labs/sandworm-api:${IMAGE_TAG:?}
     working_dir: /repo/apps/api
     command: ["node", "dist/main.js"]
@@ -197,7 +195,6 @@ services:
 
   web:
     <<: *pull
-    networks: [default, coolify]
     image: ghcr.io/sand-worm-labs/sandworm-web:${IMAGE_TAG:?}
     working_dir: /repo/apps/web
     command: ["./node_modules/.bin/next", "start", "-p", "3000", "-H", "0.0.0.0"]
@@ -227,7 +224,6 @@ services:
 
   mcp:
     <<: *pull
-    networks: [default, coolify]
     image: ghcr.io/sand-worm-labs/sandworm-mcp:${IMAGE_TAG:?}
     working_dir: /repo/apps/mcp
     # Not `pnpm start`: that needs a .env file in the image.
@@ -267,7 +263,6 @@ services:
 
   landing:
     <<: *pull
-    networks: [default, coolify]
     image: ghcr.io/sand-worm-labs/sandworm-landing:${IMAGE_TAG:?}
     working_dir: /repo/apps/landing-page
     command: ["./node_modules/.bin/astro", "preview", "--host", "0.0.0.0", "--port", "4321"]
@@ -335,8 +330,10 @@ services:
         condition: service_healthy
 
 networks:
-  # Coolify's proxy: the routed services join it (a raw compose deploy doesn't).
-  coolify:
+  # The network Coolify makes for this resource and joins its proxy to. Not
+  # `coolify`: Coolify's own postgres and redis answer to those names there.
+  default:
+    name: ${COOLIFY_RESOURCE_UUID:-sandworm-local}
     external: true
   # Created once per server by server/bootstrap.sh.
   monitoring:
