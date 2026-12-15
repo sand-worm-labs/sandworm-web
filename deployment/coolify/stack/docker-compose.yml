@@ -132,6 +132,7 @@ services:
       JUPYTER_HOST: jupyter
       JUPYTER_PORT: "8888"
       AI_SERVICE_URL: http://agent:8000
+      REDIS_URL: redis://redis:6379
     depends_on:
       migrate:
         condition: service_completed_successfully
