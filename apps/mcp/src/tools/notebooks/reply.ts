@@ -24,6 +24,11 @@ export const NEXT_STEPS_INSTRUCTIONS =
 export const RUN_ONCE_INSTRUCTIONS =
   'Every query runs once. Never re-run a query that has already run: read its saved result with get_run_results instead. Never run a query to discover tables, columns or values: use get_data_source_schema and search_tools. Write a query only when you know its tables and columns, and get it right before you run it. When you run a notebook, pass `cellIds` with only the cells you added or changed and never re-run the whole notebook to refresh cells that already have results. Never rebuild a notebook to re-run queries another notebook already ran: read or fork it.';
 
+// Server instructions, on for every client: what a report looks like, as in Sandworm's own published reports.
+// The date comes first, or a model takes its training year for "yesterday".
+export const reportInstructions = (today: string) =>
+  `Today is ${today} (UTC): turn relative dates into exact ones and write them in the notebook. A report (on a chain, protocol, token, wallet or period) reads like an article for someone who is not an analyst, top to bottom: the question or finding as the title with a one-line answer; kpi_row with the 3 or 4 headline numbers; "The short version" bullets with numbers in bold; one section per question with a plain heading, the numbers in bold, a chart and a "What to look for:" line; then what it means and how to read the numbers (sources, exact window, limits). Explain jargon in everyday words. Put the write-up above the data cells (add_cell position) and hide fetch and prep cells in the published report.`;
+
 export const SAVE_REPLY_INSTRUCTIONS =
   'Every tool call is saved to the notebook\'s chat in Sandworm. Pass the user\'s message as `request` on the first tool call you make for each new message from them, and wherever a tool requires it. Every time you finish working on a notebook, after a follow-up too, call save_reply with the closing message you are about to give the user, before you give it.';
 

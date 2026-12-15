@@ -244,6 +244,22 @@ export const OPEN_DATA_SOURCES: OpenDataSource[] = [
     ],
   },
   {
+    id: 'solana',
+    name: 'Solana RPC and Jupiter prices',
+    covers: 'Any Solana wallet read straight from the chain: what it holds, its transactions and swaps, what it paid and got, priced with Jupiter',
+    keywords: ['solana', 'sol', 'spl', 'wallet', 'holdings', 'holds', 'balance', 'balances', 'portfolio', 'trades', 'trade', 'swap', 'swaps', 'transactions', 'pnl', 'profit', 'bought', 'sold', 'mint'],
+    baseUrl: 'https://api.mainnet-beta.solana.com',
+    limits: 'The public address allows about 40 getTransaction calls in 10 seconds per IP: read the latest 30 to 50 transactions a few at a time with a short pause, and retry a 429 after a second or two.',
+    endpoints: [
+      { path: 'POST getBalance [wallet]', gives: 'its SOL, in lamports (divide by 1e9)' },
+      { path: 'POST getTokenAccountsByOwner [wallet, {"programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"}, {"encoding": "jsonParsed"}]', gives: 'every SPL token it holds: account.data.parsed.info.mint and .tokenAmount.uiAmount. Call it again with programId TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb for Token-2022 tokens' },
+      { path: 'POST getSignaturesForAddress [wallet, {"limit": 50}]', gives: 'its latest transactions, newest first: signature, blockTime, err (skip those with an err)' },
+      { path: 'POST getTransaction [signature, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}]', gives: 'one transaction. Its trade is the wallet\'s change per mint: meta.postTokenBalances minus meta.preTokenBalances for entries whose owner is the wallet, plus SOL from meta.postBalances minus meta.preBalances at the wallet\'s index in transaction.message.accountKeys (add meta.fee back when that index is 0). One token up and SOL or USDC down is a buy; the reverse is a sell' },
+      { path: 'GET https://lite-api.jup.ag/price/v3?ids={mint},{mint}', gives: 'USD price of up to 50 mints at once: usdPrice, priceChange24h, liquidity. Wrapped SOL is So11111111111111111111111111111111111111112' },
+    ],
+    notes: 'Every RPC call is a JSON POST with no key: requests.post("https://api.mainnet-beta.solana.com", json={"jsonrpc": "2.0", "id": 1, "method": "getBalance", "params": [wallet]}, timeout=60).json()["result"]. For the price paid at the time of a trade, value the SOL or USDC side of the swap, or use the hourly candles of the token\'s pool (DexScreener or GeckoTerminal). Prefer this to Nansen for a Solana wallet\'s holdings and trades: it needs no key and covers every wallet.',
+  },
+  {
     id: 'nansen',
     name: 'Nansen',
     covers: 'labelled onchain intelligence across 25+ chains: smart money flows, holdings and DEX trades, token holders and who bought or sold, wallet PnL and win rate, address labels and entities, related wallets and counterparties, token screener, risk and reward indicators, Hyperliquid perps and leaderboards, Polymarket traders',
@@ -305,9 +321,11 @@ function score(source: OpenDataSource, words: string[]): number {
 
 export function matchOpenData(query: string): OpenDataSource[] {
   const words = tokens(query);
+  // On a tie, a source that works without a key comes first: a required key is one the workspace may not have
+  const needsKey = (source: OpenDataSource) => Number(Boolean(source.key?.required))
   const ranked = OPEN_DATA_SOURCES.map(source => ({ source, score: score(source, words) }))
     .filter(m => m.score > 0)
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score - a.score || needsKey(a.source) - needsKey(b.source))
     .map(m => m.source);
   return (ranked.length ? ranked : OPEN_DATA_SOURCES.filter(s => FALLBACK_IDS.includes(s.id))).slice(0, MATCHES_PER_SUB_GOAL);
 }
@@ -326,7 +344,7 @@ export const OPEN_DATA_USAGE = [
 
 // For a sql cell whose data source is down rather than whose query is wrong.
 export const DATA_SOURCE_FALLBACK = [
-  'If a sql cell on Dune or Sandworm Cloud fails because the data source itself cannot be used (connection refused or timed out, authentication failed, source unavailable or not configured), not because the query is wrong, delete that cell with delete_cell and replace it with a python cell that gets the same data from the public APIs (open data).',
+  'If a sql cell on Dune or Sandworm Cloud fails because the data source itself cannot be used (connection refused or timed out, authentication failed, out of credits or over its quota, source unavailable or not configured), not because the query is wrong, delete that cell with delete_cell and replace it with a python cell that gets the same data from the public APIs (open data).',
   'Find the right API with plan_notebook or search_tools, which list the open data sources for a sub-goal. A query error such as a bad column or syntax is not this case: fix the SQL instead.',
   'If no open data source covers what the cell needed, do not make up data. Delete nothing further, and tell the user which data could not be retrieved and why.',
   'A cell that fails with PaidPlanRequired means the workspace\'s plan does not include that data source (Dune needs the Pro plan, Sandworm Cloud any paid plan): rebuild it from open data or another allowed source, and if nothing covers it, tell the user that data needs a higher plan and that they can upgrade in Settings > Plan.',

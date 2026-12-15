@@ -107,6 +107,9 @@ export function dfNameFromToolId(toolId: string, dfSuffix?: string | number): st
   return `${base}_${dfSuffix}`;
 }
 
+// Inputs that hold several values. Catalog tools also say "array".
+const isListType = (type: string) => type.endsWith("[]") || type === "array";
+
 // ─── Main render entry point ──────────────────────────────────────────────────
 
 // A template is treated as raw SQL (and gets wrapped via wrapSqlInPython)
@@ -163,10 +166,18 @@ export function renderTool(
     if (param.default !== undefined) defaults[param.key] = param.default;
   }
 
+  // A list is written as SQL literals ('a', 'b'), which only list inputs expect. Sent for a single-value or
+  // free-text input (an AI often sends ["solana"] for a "chains" text field), it is joined plainly instead,
+  // or a Python template would read the quotes as part of the value.
+  const listInputs = new Set(definition.params.filter(param => isListType(param.type)).map(param => param.key));
+  const plain: ResolvedParams = Object.fromEntries(
+    Object.entries(params).map(([key, value]) => [key, Array.isArray(value) && !listInputs.has(key) ? value.join(",") : value])
+  );
+
   // Reserved keys available in every template — no tool needs to redeclare these.
   const augmented: ResolvedParams = {
     ...defaults,
-    ...params,
+    ...plain,
     __df_name: dfName,
     __tool_name: definition.name,
     // Pre-render the common WHERE fragments so templates stay readable.

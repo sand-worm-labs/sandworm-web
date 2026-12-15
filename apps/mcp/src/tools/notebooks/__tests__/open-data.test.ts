@@ -36,6 +36,13 @@ test('smart-money and wallet-intelligence sub-goals reach Nansen, whose key is r
   assert.match(nansen.endpoints.find(e => e.path.endsWith('/labels'))!.gives, /100 CREDITS/, 'labels is not free');
 });
 
+test('a Solana wallet reaches the keyless Solana source before Nansen', () => {
+  assert.equal(ids('what this solana wallet holds, its recent trades and whether they made money')[0], 'solana');
+  assert.equal(ids('swaps and pnl of a solana wallet')[0], 'solana');
+  const solana = OPEN_DATA_SOURCES.find(s => s.id === 'solana')!;
+  assert.equal(solana.key, undefined);
+});
+
 test('a sub-goal nothing matches still gets the general market sources', () => {
   assert.deepEqual(ids('zzz qqq'), ['defillama', 'exchanges']);
 });

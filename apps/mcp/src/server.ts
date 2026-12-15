@@ -10,6 +10,7 @@ import { CHART_RESPONSIVE_RULES, COMPONENT_RULES, DATA_AND_DASHBOARD_RULES } fro
 import {
   NEXT_STEPS_INSTRUCTIONS,
   POSITIONING_INSTRUCTIONS,
+  reportInstructions,
   RUN_ONCE_INSTRUCTIONS,
   SAVE_REPLY_INSTRUCTIONS,
 } from './tools/notebooks/reply.ts';
@@ -28,7 +29,7 @@ export type ServerDeps = {
 export function createMcpServer(deps: ServerDeps, auth: AuthContext, client?: ClientInfo): McpServer {
   const server = new McpServer(
     { name: 'sandworm', version: '0.1.0' },
-    { instructions: [POSITIONING_INSTRUCTIONS, RUN_ONCE_INSTRUCTIONS, CHART_RESPONSIVE_RULES, COMPONENT_RULES, DATA_AND_DASHBOARD_RULES, NEXT_STEPS_INSTRUCTIONS, ...(deps.logToolCalls ? [SAVE_REPLY_INSTRUCTIONS] : [])].join(' ') },
+    { instructions: [POSITIONING_INSTRUCTIONS, reportInstructions(new Date().toISOString().slice(0, 10)), RUN_ONCE_INSTRUCTIONS, CHART_RESPONSIVE_RULES, COMPONENT_RULES, DATA_AND_DASHBOARD_RULES, NEXT_STEPS_INSTRUCTIONS, ...(deps.logToolCalls ? [SAVE_REPLY_INSTRUCTIONS] : [])].join(' ') },
   );
   registerTools(server, {
     auth,
