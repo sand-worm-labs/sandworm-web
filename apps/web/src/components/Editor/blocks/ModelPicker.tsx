@@ -249,18 +249,21 @@ const fmtCtx = (n: number | null) => {
 // ⬢ Recommended Models
 // =====================================
 const RECOMMENDED: { id: string; reason: string }[] = [
-  { id: "anthropic/claude-sonnet-4.5", reason: "Best for complex notebooks" },
-  { id: "anthropic/claude-haiku-4.5", reason: "Fast & cost-efficient" },
-  { id: "openai/gpt-4.1", reason: "Strong tool calling" },
-  { id: "openai/gpt-4.1-mini", reason: "Balanced speed + quality" },
-  { id: "google/gemini-2.5-flash", reason: "Long context, multimodal" },
-  { id: "google/gemini-2.5-pro", reason: "Top reasoning" },
-  { id: "deepseek/deepseek-v3.2", reason: "Cheap, highly capable" },
-  { id: "deepseek/deepseek-r1", reason: "Best open reasoning model" },
-  { id: "qwen/qwen3-coder", reason: "Optimized for code gen" },
-  { id: "meta-llama/llama-3.3-70b-instruct:free", reason: "Free tier" },
-  { id: "mistralai/devstral-small", reason: "Code agent specialist" },
-  { id: "minimax/minimax-m1", reason: "1M token context window" },
+  {
+    id: "deepseek/deepseek-v4.1-flash",
+    reason: "Our pick: cheap, highly capable",
+  },
+  { id: "anthropic/claude-sonnet-5.5", reason: "Best for complex notebooks" },
+  { id: "anthropic/claude-opus-5.5", reason: "Top reasoning" },
+  { id: "anthropic/claude-haiku-5.5", reason: "Fast & cost-efficient" },
+  { id: "openai/gpt-6.1-terra", reason: "Strong tool calling" },
+  { id: "openai/gpt-6-luna", reason: "Balanced speed + quality" },
+  { id: "google/gemini-4-hydrogen", reason: "Long context, multimodal" },
+  { id: "deepseek/deepseek-v4-pro-0813", reason: "Best open reasoning model" },
+  { id: "qwen/qwen4-max", reason: "Optimized for code gen" },
+  { id: "z-ai/glm-5.3:free", reason: "Free tier" },
+  { id: "x-ai/grok-4.7", reason: "Fresh, real-time knowledge" },
+  { id: "minimax/minimax-m4", reason: "1M token context window" },
 ];
 const REC_MAP = new Map(RECOMMENDED.map(r => [r.id, r.reason]));
 

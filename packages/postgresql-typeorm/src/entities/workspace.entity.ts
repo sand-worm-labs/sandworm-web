@@ -60,7 +60,7 @@ export class WorkspaceEntity extends AbstractEntity {
   @Column({ name: 'plan_expires_at', type: 'timestamptz', nullable: true })
   planExpiresAt?: Date | null;
 
-  @Column({ name: 'assistant_model', default: 'deepseek/deepseek-v4-flash-0731' })
+  @Column({ name: 'assistant_model', default: 'deepseek/deepseek-v4.1-flash' })
   assistantModel!: string;
 
   // ─── Relations ───

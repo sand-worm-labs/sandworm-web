@@ -72,10 +72,10 @@ const PROVIDER_COLORS: Record<string, string> = {
 };
 
 const QUICK_SELECT_DEFAULTS = [
-  "anthropic/claude-sonnet-4.5",
-  "openai/gpt-4.1-mini",
-  "google/gemini-2.5-flash",
-  "deepseek/deepseek-v3.2",
+  "deepseek/deepseek-v4.1-flash",
+  "anthropic/claude-sonnet-5.5",
+  "openai/gpt-6.1-terra",
+  "google/gemini-4-hydrogen",
 ];
 
 export const AUTO_MODEL_ID = "openrouter/auto";
