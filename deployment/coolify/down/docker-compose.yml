@@ -21,6 +21,8 @@ services:
   down:
     image: nginx:1.27-alpine
     restart: unless-stopped
+    # Coolify's proxy is on `coolify`; a raw compose deploy doesn't join it for us.
+    networks: [default, coolify]
     configs:
       - { source: nginx, target: /etc/nginx/conf.d/default.conf }
       - { source: page, target: /usr/share/nginx/html/down.html }
@@ -30,6 +32,7 @@ services:
       - { source: font-mono, target: /usr/share/nginx/html/_down/fonts/matrix-sans.otf }
     labels:
       traefik.enable: "true"
+      traefik.docker.network: coolify
       traefik.http.routers.sandworm-down.rule: *hosts
       traefik.http.routers.sandworm-down.priority: "50"
       traefik.http.routers.sandworm-down.entrypoints: https
@@ -79,3 +82,7 @@ configs:
     file: ./apps/web/public/fonts/moderat/Moderat-Medium.woff2
   font-mono:
     file: ./apps/web/public/fonts/matrix-sans.otf
+
+networks:
+  coolify:
+    external: true

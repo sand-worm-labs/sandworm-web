@@ -61,7 +61,7 @@ if [ "$build" = true ]; then
 fi
 
 # The stack joins the monitoring stack's network, which Coolify has and this machine may not.
-docker network inspect monitoring > /dev/null 2>&1 || docker network create monitoring > /dev/null
+for net in monitoring coolify; do docker network inspect "$net" > /dev/null 2>&1 || docker network create "$net" > /dev/null; done
 
 if [ -n "$restore" ]; then
   log "Restoring $(basename "$restore")"
