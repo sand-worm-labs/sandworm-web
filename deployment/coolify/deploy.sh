@@ -302,7 +302,7 @@ cmd_deploy() {
     load_coolify "$env"
     log "Redeploying $env with its current images"
     local deployment
-    deployment="$(coolify GET "/deploy?uuid=$COOLIFY_RESOURCE_UUID&force=false" | jq -r '.deployments[0].deployment_uuid')"
+    deployment="$(coolify POST "/deploy?uuid=$COOLIFY_RESOURCE_UUID&force=false" | jq -r '.deployments[0].deployment_uuid')"
     [ -n "$deployment" ] && [ "$deployment" != null ] || die "Coolify didn't start a deployment"
     wait_for_coolify "$deployment"
     return

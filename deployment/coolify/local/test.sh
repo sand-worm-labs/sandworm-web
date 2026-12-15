@@ -73,7 +73,7 @@ fi
 
 log "Starting the maintenance page (its own resource on Coolify; first, the stack uses its middleware)"
 DOMAIN="$(env_value LANDING_HOST)" docker compose -p sandworm-local \
-  -f "$ROOT_DIR/deployment/coolify/down/docker-compose.yml" up -d
+  --project-directory "$ROOT_DIR" -f "$ROOT_DIR/deployment/coolify/down/docker-compose.yml" up -d
 
 log "Starting the stack"
 compose up -d "${SERVICES[@]}"

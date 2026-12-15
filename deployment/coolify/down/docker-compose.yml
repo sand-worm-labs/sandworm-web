@@ -68,14 +68,14 @@ configs:
         location = /down.html { root /usr/share/nginx/html; internal; }
         location /_down/ { root /usr/share/nginx/html; }
       }
-  # Coolify deploys from the git checkout, so these paths resolve in it.
+  # Relative to the repo root: Coolify runs compose from the checkout's root.
   page:
-    file: ./down.html
+    file: ./deployment/coolify/down/down.html
   image:
-    file: ../../../apps/web/public/img/server-error.png
+    file: ./apps/web/public/img/server-error.png
   font-regular:
-    file: ../../../apps/web/public/fonts/moderat/Moderat-Regular.woff2
+    file: ./apps/web/public/fonts/moderat/Moderat-Regular.woff2
   font-medium:
-    file: ../../../apps/web/public/fonts/moderat/Moderat-Medium.woff2
+    file: ./apps/web/public/fonts/moderat/Moderat-Medium.woff2
   font-mono:
-    file: ../../../apps/web/public/fonts/matrix-sans.otf
+    file: ./apps/web/public/fonts/matrix-sans.otf

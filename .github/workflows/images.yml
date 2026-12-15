@@ -103,5 +103,5 @@ jobs:
             echo "Coolify isn't configured for $DEPLOY_ENV yet: images are pushed, deploy skipped."
             exit 0
           fi
-          curl -fsS -H "Authorization: Bearer $COOLIFY_TOKEN" \
+          curl -fsS -X POST -H "Authorization: Bearer $COOLIFY_TOKEN" \
             "$COOLIFY_URL/api/v1/deploy?uuid=$COOLIFY_RESOURCE_UUID&force=false"
