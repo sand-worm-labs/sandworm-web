@@ -3,6 +3,7 @@ import { Agent } from '@mastra/core/agent';
 import { answer, modelFor, notebookAgent, type Context, type ToolCall } from './agent.ts';
 import { endJob, isCancelled, jobStream, startJob } from './events.ts';
 import { askUserTool, type FollowUp } from './ask-user.ts';
+import { createTokenBudget } from './budget.ts';
 
 // The routes, bodies and answers the API calls the AI service with.
 interface Request {
@@ -56,8 +57,6 @@ async function runChat(req: Request, jobId: string) {
     close = built.close;
     const reply = await answer(built.agent, (req.messages ?? []).filter(m => m.role !== 'tool') as never, {
       userId: req.context.user_id,
-      maxSteps: Number(process.env.AGENT_MAX_STEPS || 60),
-      seconds: Number(process.env.AGENT_MAX_SECONDS || 600),
       signal: stop.signal,
       maxTokens: req.max_tokens,
     });
@@ -86,7 +85,7 @@ async function narrowJob(req: Request, signal: AbortSignal, tools: string[], ins
     onCall: async call => void calls.push(call),
   });
   try {
-    await answer(agent, prompt, { userId: req.context.user_id, maxSteps: 12, seconds: 180, signal });
+    await answer(agent, prompt, { userId: req.context.user_id, signal });
   } finally {
     await close();
   }
@@ -130,8 +129,9 @@ async function chatTitle(req: Request) {
     name: 'Chat title',
     model: modelFor(req.model, req.openrouter_api_key),
     instructions: `${req.derived_context ? `${req.derived_context}\n\n` : ''}Generate a short, concise title for this conversation.\n3-6 words max. No punctuation. No quotes. Just the title.`,
+    defaultOptions: createTokenBudget().limits,
   });
-  return { title: (await answer(agent, first.content, { userId: req.context.user_id, maxSteps: 1, seconds: 60 })).trim() };
+  return { title: (await answer(agent, first.content, { userId: req.context.user_id })).trim() };
 }
 
 async function route(path: string, req: Request, signal: AbortSignal) {

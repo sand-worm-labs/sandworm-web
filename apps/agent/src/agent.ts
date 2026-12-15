@@ -1,8 +1,10 @@
 import { Agent, type ToolsInput } from '@mastra/core/agent';
 import { MCPClient } from '@mastra/mcp';
 import { createHash } from 'node:crypto';
+import { createTokenBudget, type TokenBudget } from './budget.ts';
 import { recall, remember } from './memory.ts';
 import { isOutOfCredit, OUT_OF_CREDIT } from './out-of-credit.ts';
+import { createTeam, delegationFor } from './team.ts';
 import { webTools } from './web.ts';
 
 export interface Context {
@@ -27,8 +29,8 @@ export interface ToolCall {
 const PLAYBOOK = `Work the way a good analyst builds a notebook, in this order:
 1. Read. The notebook as it stands is below. Use only cell ids it shows or a tool returned: never make one up.
 2. Plan. For a new analysis, decide the few cells that answer the question (usually 4 to 8) before writing any.
-3. Build one cell at a time: add_cell, then run_notebook with only that cell's id, then get_run_results, and fix it with update_cell until it runs. Never build on a cell that failed. After 3 failed fixes of one cell, stop and say what blocks it.
-4. Keep Python cells short (about 20 lines). End each with show(...), chart(fig, ...) or the bare DataFrame variable, never print(). Before writing SQL, find tables with search_tools and get_data_source_schema; never run a query to discover them.
+3. Build one cell at a time by handing it to cell_builder: what the cell should do, the data or cell ids it builds on, and Python or SQL. It writes, runs and fixes the cell and says what it showed. Cells that don't depend on each other can be handed over in the same step, so they are built at once. Never build on a cell that failed; when one can't be made to run, say what blocks it.
+4. Python cells are short (about 20 lines) and end with show(...), chart(fig, ...) or the bare DataFrame variable, never print(). SQL is written only after finding tables with search_tools and get_data_source_schema; never run a query to discover them.
 5. When the data cells run, write up in markdown cells: "The short version" (the main finding and its number), "What this means", "Method and caveats".
 6. Publish, schedule or set a dashboard only when the user asks.
 7. Reply in a few sentences: the main finding first, with its number, then what changed in the notebook.
@@ -52,27 +54,21 @@ export function finalAnswer(steps: { text: string; toolCalls: unknown[] }[]) {
 }
 
 /**
- * Runs the agent on a prompt and gives back its answer. Near its step or time limit the model may call nothing more, so
- * the user gets an answer from what was done instead of none.
+ * Runs the agent on a prompt and gives back its answer. There is no step or time limit, only the agent's token budget: once
+ * it is spent the model may call nothing more, so the user gets an answer from what was done instead of none.
  */
 export async function answer(
   agent: Agent,
   prompt: Parameters<Agent['generate']>[0],
-  options: { userId: string; maxSteps: number; seconds: number; signal?: AbortSignal; maxTokens?: number },
+  options: { userId: string; signal?: AbortSignal; maxTokens?: number },
 ) {
-  const writeBy = Date.now() + options.seconds * 1000 * 0.75;
-  const timeLimit = AbortSignal.timeout(options.seconds * 1000);
   try {
-    const { steps, finishReason } = await agent.generate(prompt, {
-      maxSteps: options.maxSteps,
-      abortSignal: AbortSignal.any([timeLimit, ...(options.signal ? [options.signal] : [])]),
+    const { steps } = await agent.generate(prompt, {
+      abortSignal: options.signal,
       modelSettings: { temperature: 0.2, maxOutputTokens: options.maxTokens ?? 8192 },
-      prepareStep: ({ stepNumber }) => (stepNumber >= options.maxSteps - 1 || Date.now() >= writeBy ? { toolChoice: 'none' } : undefined),
       // Tells OpenRouter one user's calls apart without naming them.
       providerOptions: { openrouter: { user: createHash('sha256').update(options.userId).digest('hex').slice(0, 32) } },
     });
-    // A run cut off by its time limit comes back as "aborted" with nothing said, not as an error.
-    if (finishReason === 'aborted' && timeLimit.aborted) throw new Error('That took too long, so it was stopped. Ask again, or in smaller steps.');
     return finalAnswer(steps);
   } catch (error) {
     throw isOutOfCredit(error) ? new Error(OUT_OF_CREDIT) : error;
@@ -88,7 +84,7 @@ const textOf = (result: unknown) =>
 /**
  * An agent on the user's OpenRouter model that works on one notebook through the MCP server, as the user.
  * `tools` narrows it to those tools (cell edits, renames). `log` lets the MCP server record the calls itself,
- * for jobs that have no chat stream of their own.
+ * for jobs that have no chat stream of their own. Chat also gets sub-agents (team.ts), all spending from `budget`.
  */
 export async function notebookAgent(options: {
   context: Context;
@@ -102,7 +98,9 @@ export async function notebookAgent(options: {
   // What the user asked, for recalling the workspace's earlier research.
   question: string;
   onCall?: (call: ToolCall) => Promise<void>;
+  budget?: TokenBudget;
 }) {
+  const budget = options.budget ?? createTokenBudget();
   const { context, tools: only, log, onCall } = options;
   const calls: ToolCall[] = [];
   if (!context.user_token) throw new Error("This needs the signed-in user's token to reach the notebook tools.");
@@ -168,17 +166,23 @@ export async function notebookAgent(options: {
     }
 
     const focused = context.focused_block_ids?.length ? ` The user has these cells focused: ${context.focused_block_ids.join(', ')}.` : '';
+    const model = modelFor(options.model, options.apiKey);
+    // Chat hands web research and cell building to sub-agents; edits and renames only touch the notebook themselves.
+    const team = only ? {} : createTeam(model, tools, webTools(), budget);
+    const research = 'researcher' in team ? 'Hand web research to researcher, one question each; several can work at once. Cite only the links it gives you.' : '';
     const agent = new Agent({
       id: 'sandworm',
       name: 'Sandworm',
-      model: modelFor(options.model, options.apiKey),
-      // Chat can also research the web; edits and renames only touch the notebook.
-      tools: only ? tools : { ...tools, ...webTools(), ...options.chatTools },
+      model,
+      tools: only ? tools : { ...tools, ...options.chatTools },
+      agents: team,
+      defaultOptions: { ...budget.limits, delegation: delegationFor(budget) },
       instructions: [
         "You are Sandworm's onchain analyst, working for the user through Sandworm's notebook tools. Do the work with the tools instead of describing it, and never invent figures: report what the tools returned.",
         `The user has notebook ${context.document_id} of workspace ${context.workspace_id} open in front of them. Work in it unless they ask for another notebook (a new one, a fork, or one they name); every tool acts on it when you leave the notebook out.${focused}`,
         context.sql_available === false ? 'SQL cannot run in this workspace: build from public APIs in Python cells.' : '',
         options.instructions ?? PLAYBOOK,
+        research,
         mcp.getServerInstructions().sandworm ?? '',
         prior,
         `The notebook now:\n${current.slice(0, 20_000)}`,
