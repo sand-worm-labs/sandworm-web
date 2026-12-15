@@ -164,7 +164,9 @@ read_env_file() {
     [[ "$line" =~ ^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || { echo "  skipped a line in $(basename "$file") that isn't KEY=VALUE" >&2; continue; }
     key="${BASH_REMATCH[2]}"; value="${BASH_REMATCH[3]}"
     # One pair of surrounding quotes is syntax, not value.
-    if [[ "$value" =~ ^\"(.*)\"$ ]] || [[ "$value" =~ ^\'(.*)\'$ ]]; then value="${BASH_REMATCH[1]}"; fi
+    if [[ "$value" =~ ^\"(.*)\"$ ]] || [[ "$value" =~ ^\'(.*)\'$ ]]; then value="${BASH_REMATCH[1]}"
+    # Unquoted, a " # ..." after the value is a comment, as in dotenv.
+    elif [[ "$value" =~ ^(.*[^[:space:]])[[:space:]]+#.*$ ]]; then value="${BASH_REMATCH[1]}"; fi
     [ -n "$value" ] || continue
     [[ "$key" =~ $SKIP ]] && continue
     if [[ "$key" =~ ^(NEXT_PUBLIC_|PUBLIC_) ]]; then seen="${BUILD[$key]-}"; else seen="${RUNTIME[$key]-}"; fi
