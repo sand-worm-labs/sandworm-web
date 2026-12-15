@@ -135,7 +135,7 @@ values ('App\\\\Models\\\\User', 0, 'deploy.sh', '%s', '0', '[\"root\"]', now(),
       build_pack: "dockercompose", docker_compose_location: "/deployment/coolify/stack/docker-compose.yml",
       ports_exposes: "80", instant_deploy: false}')" | jq -r .uuid)"
   ( umask 077; mkdir -p "$(dirname "$file")"
-    printf 'COOLIFY_SSH=%s\nCOOLIFY_TOKEN=%s\nCOOLIFY_RESOURCE_UUID=%s\n' "$COOLIFY_SSH" "$COOLIFY_TOKEN" "$COOLIFY_RESOURCE_UUID" > "$file" )
+    printf "COOLIFY_SSH=%s\nCOOLIFY_TOKEN='%s'\nCOOLIFY_RESOURCE_UUID=%s\n" "$COOLIFY_SSH" "$COOLIFY_TOKEN" "$COOLIFY_RESOURCE_UUID" > "$file" )
   echo "  stack $COOLIFY_RESOURCE_UUID, access saved to $file"
 
   log "Proxy and GHCR login"
