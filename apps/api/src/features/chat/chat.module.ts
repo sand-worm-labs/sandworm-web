@@ -15,6 +15,7 @@ import { AiExecutionModule } from '../ai-execution/ai-execution.module';
 import { ChatController } from './chat.controller';
 import { DataSourcesModule } from '@/infrastructure/datasource/datasource.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { OpenRouterModule } from '@/infrastructure/openrouter/openrouter.module';
 
 @Module({
   imports: [
@@ -26,8 +27,8 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
     WorkspaceModule,
     DataSourcesModule,
     EventEmitterModule,
-    forwardRef(() => AiExecutionModule)
-    
+    forwardRef(() => AiExecutionModule),
+    forwardRef(() => OpenRouterModule),
   ],
   controllers: [ChatController],
   providers: [ChatResolver,MessageResolver,ChatService,McpChatLogService],
