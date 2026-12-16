@@ -111,7 +111,9 @@ function useWorkspaceSettings(
   const [{ loading: isDeleting, error: deleteError }, { deleteWorkspace }] =
     useDeleteWorkspace(currentWorkspace ?? undefined);
 
-  const openRouterModels = useOpenRouterModels(currentWorkspace);
+  const openRouterModels = useOpenRouterModels(currentWorkspace, undefined, {
+    saveAsDefault: true,
+  });
 
   const isAdmin = currentUserRole === "admin";
 

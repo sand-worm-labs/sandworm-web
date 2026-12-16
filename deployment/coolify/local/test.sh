@@ -61,7 +61,7 @@ if [ "$build" = true ]; then
 fi
 
 # The stack joins the monitoring stack's network, which Coolify has and this machine may not.
-docker network inspect monitoring > /dev/null 2>&1 || docker network create monitoring > /dev/null
+for net in monitoring sandworm-local; do docker network inspect "$net" > /dev/null 2>&1 || docker network create "$net" > /dev/null; done
 
 if [ -n "$restore" ]; then
   log "Restoring $(basename "$restore")"
@@ -73,7 +73,7 @@ fi
 
 log "Starting the maintenance page (its own resource on Coolify; first, the stack uses its middleware)"
 DOMAIN="$(env_value LANDING_HOST)" docker compose -p sandworm-local \
-  -f "$ROOT_DIR/deployment/coolify/down/docker-compose.yml" up -d
+  --project-directory "$ROOT_DIR" -f "$ROOT_DIR/deployment/coolify/down/docker-compose.yml" up -d
 
 log "Starting the stack"
 compose up -d "${SERVICES[@]}"

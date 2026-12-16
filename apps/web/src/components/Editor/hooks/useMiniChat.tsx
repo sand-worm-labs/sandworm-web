@@ -95,7 +95,10 @@ export function useMiniChat({
     openPicker: openModelPicker,
     closePicker: closeModelPicker,
     selectModel,
-  } = useOpenRouterModels(workspaceId, defaultModel);
+  } = useOpenRouterModels(
+    workspaceId,
+    searchParams.get("model") ?? defaultModel
+  );
 
   const currentModel = selectedModelId ?? defaultModel;
 
@@ -288,6 +291,8 @@ export function useMiniChat({
       // where the saved answer stops. If no job is running the stream ends at
       // once and what was loaded is the whole answer.
       const saved: any[] = chat.messages ?? [];
+      const threadModel = saved.findLast(m => m.model)?.model;
+      if (threadModel) selectModel(threadModel);
       const questionIndex = saved.map(m => m.role).lastIndexOf("user");
       const question = saved[questionIndex];
       if (!question) return;
@@ -301,7 +306,7 @@ export function useMiniChat({
         Array.isArray(answer?.parts) ? countStreamEvents(answer.parts) : 0
       );
     },
-    [chatApi, resumeAnswer]
+    [chatApi, resumeAnswer, selectModel]
   );
 
   const streamMessage = useCallback(

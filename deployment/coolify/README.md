@@ -168,5 +168,4 @@ Things written to Coolify's conventions that only a real deploy proves:
 - Coolify's proxy joins the stack's network, so the Traefik labels route.
   If routes 404, add the label `traefik.docker.network` with the stack's network name.
 - `$$` in the OAuth rewrite labels reaches Traefik as a single `$`.
-- `exclude_from_hc` keeps the finished `migrate` container from marking the stack unhealthy.
 - The web build doesn't need the api during `next build`.

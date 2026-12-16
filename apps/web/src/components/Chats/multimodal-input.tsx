@@ -134,28 +134,32 @@ export function MultimodalInput({
     }
   }, [fileState.upload, setAttachments, fileAPI]);
 
-  const submitForm = useCallback(() => {
-    if (!input.trim() && attachments.length === 0) return;
-    if (isCreatingNotebook) return;
+  const submitForm = useCallback(
+    (model: string | null) => {
+      if (!input.trim() && attachments.length === 0) return;
+      if (isCreatingNotebook) return;
 
-    handleSubmit(undefined, {
-      experimental_attachments: attachments,
-    } as ChatRequestOptions & { experimental_attachments: Attachment[] });
-    setAttachments([]);
-    setInput("");
+      handleSubmit(undefined, {
+        body: { model },
+        experimental_attachments: attachments,
+      } as ChatRequestOptions & { experimental_attachments: Attachment[] });
+      setAttachments([]);
+      setInput("");
 
-    if (width && width > 768) {
-      setTimeout(() => textareaRef.current?.focus(), 100);
-    }
-  }, [
-    input,
-    attachments,
-    handleSubmit,
-    setAttachments,
-    setInput,
-    width,
-    isCreatingNotebook,
-  ]);
+      if (width && width > 768) {
+        setTimeout(() => textareaRef.current?.focus(), 100);
+      }
+    },
+    [
+      input,
+      attachments,
+      handleSubmit,
+      setAttachments,
+      setInput,
+      width,
+      isCreatingNotebook,
+    ]
+  );
 
   const handleFileChange = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {

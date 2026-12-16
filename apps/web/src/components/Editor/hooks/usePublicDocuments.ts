@@ -92,7 +92,7 @@ function useTrendingFeed(
     useGetTrendingPublishedDocumentsQuery({
       variables: { limit: pageSize, offset: 0 },
       notifyOnNetworkStatusChange: true,
-      skip: !active || hasSSR, // ⬢ skip if SSR data already exists
+      skip: !active,
       fetchPolicy: "cache-first",
     });
 
@@ -203,8 +203,8 @@ export function useUserPublicDocuments(
   const { data, loading, error, fetchMore, refetch, networkStatus } =
     useGetUserPublicDocumentsQuery({
       variables: { userId: userId!, limit: pageSize, offset: 0 },
-      skip: !userId || hasSSR,
-      fetchPolicy: hasSSR ? "cache-only" : "cache-and-network",
+      skip: !userId,
+      fetchPolicy: "cache-and-network",
       notifyOnNetworkStatusChange: true,
     });
 

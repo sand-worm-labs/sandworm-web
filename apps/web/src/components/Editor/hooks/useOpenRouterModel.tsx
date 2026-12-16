@@ -90,7 +90,9 @@ function normalizeModel(raw: RawModel): NormalizedModel {
 // =====================================
 export const useOpenRouterModels = (
   workspaceId: string,
-  initialModelId?: string
+  initialModelId?: string,
+  // Settings saves the pick as the workspace default; a chat keeps it to itself.
+  { saveAsDefault = false } = {}
 ) => {
   const client = useApolloClient();
   const { data, loading, error } = useGetOpenRouterModelsQuery();
@@ -142,6 +144,7 @@ export const useOpenRouterModels = (
     async (modelId: string) => {
       setSelectedModelId(modelId);
       setIsPickerOpen(false);
+      if (!saveAsDefault) return;
 
       await setDefaultModel({
         variables: { workspaceId, model: modelId },
@@ -158,7 +161,7 @@ export const useOpenRouterModels = (
         },
       });
     },
-    [workspaceId, setDefaultModel, client]
+    [workspaceId, saveAsDefault, setDefaultModel, client]
   );
 
   return {

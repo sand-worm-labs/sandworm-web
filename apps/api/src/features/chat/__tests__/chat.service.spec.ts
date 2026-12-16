@@ -13,6 +13,9 @@ jest.mock('../../workspace/service/workspace.service', () => ({
 jest.mock('@/infrastructure/datasource/chain-sql.service', () => ({
   ChainSqlService: jest.fn(),
 }));
+jest.mock('@/infrastructure/openrouter/openrouter.service', () => ({
+  OpenRouterService: jest.fn(),
+}));
 
 import { ChatService, SseEvent } from '../chat.service';
 
@@ -32,6 +35,7 @@ function makeService(): ChatService {
     {} as any, // redisService
     {} as any, // chainSqlService
     {} as any, // authService
+    {} as any, // openRouterService
   );
 }
 

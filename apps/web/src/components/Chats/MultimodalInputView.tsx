@@ -96,7 +96,7 @@ interface MultimodalInputUIProps {
   attachments?: Array<Attachment>;
   disabled?: boolean;
   onFileClick?: () => void;
-  onSubmit?: () => void;
+  onSubmit?: (model: string | null) => void;
   onRemoveAttachment?: (index: number) => void;
   uploadQueue: string[];
   uploadProgress?: {
@@ -191,7 +191,7 @@ export const MultimodalInputView = forwardRef<
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   if (input.trim() && !isLoading && !isInputLocked) {
-                    onSubmit?.();
+                    onSubmit?.(selectedModelId);
                   }
                 }
               }}
@@ -261,7 +261,9 @@ export const MultimodalInputView = forwardRef<
                         : "text-white bg-disabled cursor-not-allowed"
                     }`}
                     onClick={() =>
-                      input.trim() && !isInputLocked && onSubmit?.()
+                      input.trim() &&
+                      !isInputLocked &&
+                      onSubmit?.(selectedModelId)
                     }
                     disabled={isInputLocked}
                   >

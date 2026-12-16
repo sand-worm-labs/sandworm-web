@@ -1,5 +1,7 @@
 import { AuthService } from '@/features/auth/core/auth.service';
 import {
+  forwardRef,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -38,6 +40,7 @@ import { AiJobEvent, AiJobEventNames } from '@/core/events/ai-job.events';
 import { MessageCreatedEvent, MessageEventNames } from '@/core/events/message.events';
 import { RedisService } from '@/infrastructure/redis/redis.service';
 import { ChainSqlService } from '@/infrastructure/datasource/chain-sql.service';
+import { OpenRouterService } from '@/infrastructure/openrouter/openrouter.service';
 import { AiStreamEvent } from './types/stream.types';
 
 // Same key the agent checks (apps/agent/src/events.ts: isCancelled /
@@ -113,6 +116,8 @@ export class ChatService implements OnModuleInit {
     private readonly redisService: RedisService,
     private readonly chainSqlService: ChainSqlService,
     private readonly authService: AuthService,
+    @Inject(forwardRef(() => OpenRouterService))
+    private readonly openRouterService: OpenRouterService,
   ) {
     this.aiBaseUrl        = this.configService.getOrThrow('ai.url',             { infer: true });
     this.handshakeToken   = this.configService.getOrThrow('ai.handshakeToken',  { infer: true });
@@ -258,6 +263,9 @@ export class ChatService implements OnModuleInit {
     // The sidecar reaches the notebook only through the MCP server, as this
     // user, so every chat request carries their access token.
     const userToken = (await this.authService.issueTokenPair(chat.userId)).accessToken;
+    // Asking for more than the model can write gets the request rejected.
+    const modelMaxTokens = (await this.openRouterService.getModel(userMessage.model ?? '').catch(() => null))
+      ?.details.topProvider?.maxCompletionTokens;
     const payload = {
       job_id:             jobId,
       messages:           history.map(m => ({ role: m.role, content: m.content ?? '' })),
@@ -277,7 +285,7 @@ export class ChatService implements OnModuleInit {
       },
       stream:          this.chatStream,
       temperature:     this.chatTemperature,
-      max_tokens:      this.chatMaxTokens,
+      max_tokens:      Math.min(this.chatMaxTokens, modelMaxTokens || Infinity),
     };
 
     this.httpService

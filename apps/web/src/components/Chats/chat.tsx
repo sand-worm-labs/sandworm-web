@@ -55,7 +55,10 @@ export function Chat({
   // ⬢ Handle Chat submission and create new Project
   // =====================================
   const handleSubmit = useCallback(
-    async (event?: { preventDefault?: () => void }) => {
+    async (
+      event?: { preventDefault?: () => void },
+      options?: { body?: { model?: string | null } }
+    ) => {
       event?.preventDefault?.();
       const text = input.trim();
       if (!text) return;
@@ -65,8 +68,15 @@ export function Chat({
       try {
         const doc = await createDocument({ parentId: null, version: 2 });
         await demoDelay(NOTEBOOK_CREATE_DEMO_DELAY_MS);
+        const params = new URLSearchParams({
+          prompt: text,
+          panel: "ai",
+          updateTitle: "true",
+        });
+        const model = options?.body?.model;
+        if (model) params.set("model", model);
         router.push(
-          `/workspace/${workspaceId}/documents/${doc.id}/notebook/edit?prompt=${encodeURIComponent(text)}&panel=ai&updateTitle=true`
+          `/workspace/${workspaceId}/documents/${doc.id}/notebook/edit?${params}`
         );
       } catch (err) {
         console.error(err);

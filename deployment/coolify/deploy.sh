@@ -135,7 +135,7 @@ values ('App\\\\Models\\\\User', 0, 'deploy.sh', '%s', '0', '[\"root\"]', now(),
       build_pack: "dockercompose", docker_compose_location: "/deployment/coolify/stack/docker-compose.yml",
       ports_exposes: "80", instant_deploy: false}')" | jq -r .uuid)"
   ( umask 077; mkdir -p "$(dirname "$file")"
-    printf 'COOLIFY_SSH=%s\nCOOLIFY_TOKEN=%s\nCOOLIFY_RESOURCE_UUID=%s\n' "$COOLIFY_SSH" "$COOLIFY_TOKEN" "$COOLIFY_RESOURCE_UUID" > "$file" )
+    printf "COOLIFY_SSH=%s\nCOOLIFY_TOKEN='%s'\nCOOLIFY_RESOURCE_UUID=%s\n" "$COOLIFY_SSH" "$COOLIFY_TOKEN" "$COOLIFY_RESOURCE_UUID" > "$file" )
   echo "  stack $COOLIFY_RESOURCE_UUID, access saved to $file"
 
   log "Proxy and GHCR login"
@@ -164,7 +164,9 @@ read_env_file() {
     [[ "$line" =~ ^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || { echo "  skipped a line in $(basename "$file") that isn't KEY=VALUE" >&2; continue; }
     key="${BASH_REMATCH[2]}"; value="${BASH_REMATCH[3]}"
     # One pair of surrounding quotes is syntax, not value.
-    if [[ "$value" =~ ^\"(.*)\"$ ]] || [[ "$value" =~ ^\'(.*)\'$ ]]; then value="${BASH_REMATCH[1]}"; fi
+    if [[ "$value" =~ ^\"(.*)\"$ ]] || [[ "$value" =~ ^\'(.*)\'$ ]]; then value="${BASH_REMATCH[1]}"
+    # Unquoted, a " # ..." after the value is a comment, as in dotenv.
+    elif [[ "$value" =~ ^(.*[^[:space:]])[[:space:]]+#.*$ ]]; then value="${BASH_REMATCH[1]}"; fi
     [ -n "$value" ] || continue
     [[ "$key" =~ $SKIP ]] && continue
     if [[ "$key" =~ ^(NEXT_PUBLIC_|PUBLIC_) ]]; then seen="${BUILD[$key]-}"; else seen="${RUNTIME[$key]-}"; fi
@@ -300,7 +302,7 @@ cmd_deploy() {
     load_coolify "$env"
     log "Redeploying $env with its current images"
     local deployment
-    deployment="$(coolify GET "/deploy?uuid=$COOLIFY_RESOURCE_UUID&force=false" | jq -r '.deployments[0].deployment_uuid')"
+    deployment="$(coolify POST "/deploy?uuid=$COOLIFY_RESOURCE_UUID&force=false" | jq -r '.deployments[0].deployment_uuid')"
     [ -n "$deployment" ] && [ "$deployment" != null ] || die "Coolify didn't start a deployment"
     wait_for_coolify "$deployment"
     return
